@@ -42,7 +42,7 @@ dependencies:
   desktop_drop: ^0.4.4
 
   # Media extraction (YouTube is pure Dart; other sites use lib/media adapters)
-  youtube_explode_dart: ^2.3.0
+  youtube_explode_dart: ^3.1.0
   http: ^1.1.0
 
 dev_dependencies:
