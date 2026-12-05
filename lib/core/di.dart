@@ -46,7 +46,9 @@ UpdatePlatform get _updatePlatform {
 
 /// Localized strings for places outside the widget tree (notifications, tray).
 AppLocalizations _l10n(SettingsCubit settings) {
-  final wanted = settings.state.languageCode ?? PlatformDispatcher.instance.locale.languageCode;
+  final wanted =
+      settings.state.languageCode ??
+      PlatformDispatcher.instance.locale.languageCode;
   final code = supportedLanguageCodes.contains(wanted) ? wanted : 'en';
   return lookupAppLocalizations(Locale(code));
 }
@@ -66,8 +68,33 @@ Future<void> configureDependencies() async {
     logger: logger.info,
     secrets: secrets,
   );
-  final settings = SettingsCubit(prefs, engine, defaultDir, secureStore: secrets);
+  final settings = SettingsCubit(
+    prefs,
+    engine,
+    defaultDir,
+    secureStore: secrets,
+  );
   await settings.loadSecrets();
+
+  Future<void> applyBypass(SettingsState s) async {
+    final want = s.filterBypass && s.proxyMode != ProxyMode.manual;
+    try {
+      if (want) {
+        await FilterBypass.start();
+      } else {
+        await FilterBypass.stop();
+      }
+    } catch (e) {
+      logger.info('filter bypass: $e');
+    }
+  }
+
+  // Everything a download depends on is ready BEFORE interrupted downloads
+  // restart: the local bypass proxy is up, and the network gate starts closed
+  // so "Wi-Fi only" is honored from the first byte. AppServices opens the gate
+  // once it has seen the real connection type.
+  await applyBypass(settings.state);
+  engine.setNetworkAllowed(false);
   // Downloads that were running when the app last exited continue automatically.
   await engine.init(resumeInterrupted: true);
 
@@ -83,7 +110,11 @@ Future<void> configureDependencies() async {
     proxy: settings.state.proxy,
   );
   final updates = UpdateCubit(updateService);
-  final notifier = Platform.isLinux || Platform.isWindows || Platform.isMacOS || isMobilePlatform
+  final notifier =
+      Platform.isLinux ||
+          Platform.isWindows ||
+          Platform.isMacOS ||
+          isMobilePlatform
       ? PlatformNotifier()
       : NoopNotifier();
 
@@ -92,11 +123,15 @@ Future<void> configureDependencies() async {
     settings: settings,
     network: ConnectivityNetworkSource(),
     notifier: notifier,
-    background: Platform.isAndroid ? AndroidForegroundService() : NoopBackgroundService(),
+    background: Platform.isAndroid
+        ? AndroidForegroundService()
+        : NoopBackgroundService(),
     suspendOnPause: Platform.isIOS,
     texts: () {
       final l = _l10n(settings);
-      final code = settings.state.languageCode ?? PlatformDispatcher.instance.locale.languageCode;
+      final code =
+          settings.state.languageCode ??
+          PlatformDispatcher.instance.locale.languageCode;
       return ServiceTexts(
         appName: 'ZapDL',
         completed: l.notifCompleted,
@@ -118,22 +153,9 @@ Future<void> configureDependencies() async {
     },
   );
 
-  engine.categoryRoot = settings.state.sortIntoFolders ? settings.state.downloadDir : null;
-
-  Future<void> applyBypass(SettingsState s) async {
-    final want = s.filterBypass && s.proxyMode != ProxyMode.manual;
-    try {
-      if (want) {
-        await FilterBypass.start();
-      } else {
-        await FilterBypass.stop();
-      }
-    } catch (e) {
-      logger.info('filter bypass: $e');
-    }
-  }
-
-  await applyBypass(settings.state);
+  engine.categoryRoot = settings.state.sortIntoFolders
+      ? settings.state.downloadDir
+      : null;
 
   // The proxy applies to media lookups and update checks as well as downloads.
   settings.stream.listen((s) {
@@ -160,8 +182,14 @@ Future<void> configureDependencies() async {
         }
       }
       final l = _l10n(settings);
-      final code = settings.state.languageCode ?? PlatformDispatcher.instance.locale.languageCode;
-      unawaited(tray.setStatus(active == 0 ? null : l.notifOngoing(active, formatSpeed(speed, code))));
+      final code =
+          settings.state.languageCode ??
+          PlatformDispatcher.instance.locale.languageCode;
+      unawaited(
+        tray.setStatus(
+          active == 0 ? null : l.notifOngoing(active, formatSpeed(speed, code)),
+        ),
+      );
     });
   }
 
@@ -171,7 +199,9 @@ Future<void> configureDependencies() async {
     ..registerSingleton<DownloadEngine>(engine)
     ..registerSingleton<SettingsCubit>(settings)
     ..registerSingleton<MediaResolver>(resolver)
-    ..registerSingleton<DownloadsCubit>(DownloadsCubit(engine, resolver: resolver))
+    ..registerSingleton<DownloadsCubit>(
+      DownloadsCubit(engine, resolver: resolver),
+    )
     ..registerSingleton<UpdateCubit>(updates)
     ..registerSingleton<IncomingLinks>(incoming)
     ..registerSingleton<AppServices>(services);
@@ -181,9 +211,13 @@ Future<void> configureDependencies() async {
   unawaited(services.start());
   if (TrayService.supported) unawaited(tray.start());
   unawaited(ShareIntake().start(incoming.add));
-  unawaited(_autoCheckForUpdates(settings, updates, updateService, notifier, prefs));
+  unawaited(
+    _autoCheckForUpdates(settings, updates, updateService, notifier, prefs),
+  );
   Timer.periodic(const Duration(hours: 6), (_) {
-    unawaited(_autoCheckForUpdates(settings, updates, updateService, notifier, prefs));
+    unawaited(
+      _autoCheckForUpdates(settings, updates, updateService, notifier, prefs),
+    );
   });
 }
 

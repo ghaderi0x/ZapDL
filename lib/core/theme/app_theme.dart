@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'accent_palette.dart';
 import 'zap_colors.dart';
 
-/// Shape and spacing tokens (see docs/DESIGN_SPEC.md section 3).
+/// Shape and spacing tokens (see zap_colors.dart for the colour tokens).
 abstract final class ZapRadii {
   static const double cardMobile = 28;
   static const double cardDesktop = 20;
@@ -14,7 +14,13 @@ abstract final class ZapRadii {
 }
 
 abstract final class ZapSpacing {
-  static const double xs = 4, sm = 8, md = 12, lg = 16, xl = 20, xxl = 24, xxxl = 32;
+  static const double xs = 4,
+      sm = 8,
+      md = 12,
+      lg = 16,
+      xl = 20,
+      xxl = 24,
+      xxxl = 32;
 }
 
 /// Builds the app [ThemeData] from an accent palette and brightness.
@@ -66,7 +72,10 @@ abstract final class AppTheme {
           backgroundColor: z.accent,
           foregroundColor: z.onAccent,
           shape: stadium,
-          padding: const EdgeInsetsDirectional.symmetric(horizontal: 20, vertical: 14),
+          padding: const EdgeInsetsDirectional.symmetric(
+            horizontal: 20,
+            vertical: 14,
+          ),
           textStyle: const TextStyle(fontWeight: FontWeight.w600),
         ),
       ),
@@ -81,7 +90,10 @@ abstract final class AppTheme {
         filled: true,
         fillColor: z.surfaceRaised,
         hintStyle: TextStyle(color: z.textMuted),
-        contentPadding: const EdgeInsetsDirectional.symmetric(horizontal: 16, vertical: 14),
+        contentPadding: const EdgeInsetsDirectional.symmetric(
+          horizontal: 16,
+          vertical: 14,
+        ),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(ZapRadii.input),
           borderSide: BorderSide.none,
@@ -102,7 +114,9 @@ abstract final class AppTheme {
         backgroundColor: z.surface,
         showDragHandle: true,
         shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(ZapRadii.cardMobile)),
+          borderRadius: BorderRadius.vertical(
+            top: Radius.circular(ZapRadii.cardMobile),
+          ),
         ),
       ),
       popupMenuTheme: PopupMenuThemeData(
@@ -120,8 +134,10 @@ abstract final class AppTheme {
       iconButtonTheme: IconButtonThemeData(
         style: ButtonStyle(
           overlayColor: WidgetStateProperty.resolveWith((s) {
-            if (s.contains(WidgetState.hovered)) return z.accent.withValues(alpha: 0.14);
-            if (s.contains(WidgetState.pressed)) return z.accent.withValues(alpha: 0.2);
+            if (s.contains(WidgetState.hovered))
+              return z.accent.withValues(alpha: 0.14);
+            if (s.contains(WidgetState.pressed))
+              return z.accent.withValues(alpha: 0.2);
             return null;
           }),
         ),
@@ -131,7 +147,10 @@ abstract final class AppTheme {
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
         backgroundColor: isDark ? const Color(0xFF14161A) : z.surfaceRaised,
-        contentTextStyle: TextStyle(color: isDark ? Colors.white : z.text, fontSize: 14),
+        contentTextStyle: TextStyle(
+          color: isDark ? Colors.white : z.text,
+          fontSize: 14,
+        ),
         actionTextColor: z.accent,
         showCloseIcon: false,
         shape: RoundedRectangleBorder(
@@ -152,14 +171,42 @@ abstract final class AppTheme {
     // Tabular figures keep speed/percent readouts from jittering while updating.
     const tabular = [FontFeature.tabularFigures()];
     return TextTheme(
-      headlineMedium: TextStyle(fontSize: 28, fontWeight: FontWeight.w700, color: z.text),
-      titleLarge: TextStyle(fontSize: 18, fontWeight: FontWeight.w600, color: z.text),
-      titleMedium: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: z.text),
-      bodyLarge: TextStyle(fontSize: 14, fontWeight: FontWeight.w500, color: z.text),
+      headlineMedium: TextStyle(
+        fontSize: 28,
+        fontWeight: FontWeight.w700,
+        color: z.text,
+      ),
+      titleLarge: TextStyle(
+        fontSize: 18,
+        fontWeight: FontWeight.w600,
+        color: z.text,
+      ),
+      titleMedium: TextStyle(
+        fontSize: 16,
+        fontWeight: FontWeight.w600,
+        color: z.text,
+      ),
+      bodyLarge: TextStyle(
+        fontSize: 14,
+        fontWeight: FontWeight.w500,
+        color: z.text,
+      ),
       bodyMedium: TextStyle(fontSize: 14, color: z.text),
-      bodySmall: TextStyle(fontSize: 12, color: z.textMuted, fontFeatures: tabular),
-      labelLarge: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: z.text),
-      labelSmall: TextStyle(fontSize: 12, color: z.textMuted, fontFeatures: tabular),
+      bodySmall: TextStyle(
+        fontSize: 12,
+        color: z.textMuted,
+        fontFeatures: tabular,
+      ),
+      labelLarge: TextStyle(
+        fontSize: 14,
+        fontWeight: FontWeight.w600,
+        color: z.text,
+      ),
+      labelSmall: TextStyle(
+        fontSize: 12,
+        color: z.textMuted,
+        fontFeatures: tabular,
+      ),
     );
   }
 }

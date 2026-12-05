@@ -42,15 +42,14 @@ class DownloadsState extends Equatable {
     String? query,
     EngineGate? gate,
     int? revision,
-  }) =>
-      DownloadsState(
-        tasks: tasks ?? this.tasks,
-        filter: filter ?? this.filter,
-        category: clearCategory ? null : (category ?? this.category),
-        query: query ?? this.query,
-        gate: gate ?? this.gate,
-        revision: revision ?? this.revision,
-      );
+  }) => DownloadsState(
+    tasks: tasks ?? this.tasks,
+    filter: filter ?? this.filter,
+    category: clearCategory ? null : (category ?? this.category),
+    query: query ?? this.query,
+    gate: gate ?? this.gate,
+    revision: revision ?? this.revision,
+  );
 
   static bool matchesStatus(StatusFilter f, DownloadTask t) {
     switch (f) {
@@ -63,7 +62,8 @@ class DownloadsState extends Equatable {
       case StatusFilter.completed:
         return t.status == DownloadStatus.completed;
       case StatusFilter.failed:
-        return t.status == DownloadStatus.failed || t.status == DownloadStatus.canceled;
+        return t.status == DownloadStatus.failed ||
+            t.status == DownloadStatus.canceled;
     }
   }
 
@@ -75,20 +75,23 @@ class DownloadsState extends Equatable {
     final list = tasks.where((t) {
       if (!matchesStatus(filter, t)) return false;
       if (category != null && categoryOf(t) != category) return false;
-      if (q.isNotEmpty && !t.fileName.toLowerCase().contains(q) && !t.url.toLowerCase().contains(q)) {
+      if (q.isNotEmpty &&
+          !t.fileName.toLowerCase().contains(q) &&
+          !t.url.toLowerCase().contains(q)) {
         return false;
       }
       return true;
-    }).toList()
-      ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    }).toList()..sort((a, b) => b.createdAt.compareTo(a.createdAt));
     return list;
   }
 
-  int countFor(StatusFilter f) => tasks.where((t) => matchesStatus(f, t)).length;
+  int countFor(StatusFilter f) =>
+      tasks.where((t) => matchesStatus(f, t)).length;
   int countForCategory(FileCategory? c) =>
       c == null ? tasks.length : tasks.where((t) => categoryOf(t) == c).length;
 
-  int get activeCount => tasks.where((t) => t.status == DownloadStatus.downloading).length;
+  int get activeCount =>
+      tasks.where((t) => t.status == DownloadStatus.downloading).length;
   double get totalSpeed => tasks.fold<double>(0, (a, t) => a + t.speedBps);
 
   @override
@@ -97,10 +100,12 @@ class DownloadsState extends Equatable {
 
 class DownloadsCubit extends Cubit<DownloadsState> {
   DownloadsCubit(this._engine, {MediaResolver? resolver})
-      : _resolver = resolver,
-        super(DownloadsState(tasks: _engine.snapshot, gate: _engine.gate)) {
-    _sub = _engine.updates
-        .listen((tasks) => emit(state.copyWith(tasks: tasks, revision: state.revision + 1)));
+    : _resolver = resolver,
+      super(DownloadsState(tasks: _engine.snapshot, gate: _engine.gate)) {
+    _sub = _engine.updates.listen(
+      (tasks) =>
+          emit(state.copyWith(tasks: tasks, revision: state.revision + 1)),
+    );
     _gateSub = _engine.gateUpdates.listen((g) => emit(state.copyWith(gate: g)));
   }
 
@@ -113,8 +118,7 @@ class DownloadsCubit extends Cubit<DownloadsState> {
     String url, {
     Map<String, String> headers = const {},
     String? cookies,
-  }) =>
-      _engine.probe(url, headers: headers, cookies: cookies);
+  }) => _engine.probe(url, headers: headers, cookies: cookies);
 
   /// Finds the media behind a web-page link (YouTube, Reddit, Telegram, ...).
   Future<MediaInfo> resolveMedia(String url) {
@@ -134,35 +138,39 @@ class DownloadsCubit extends Cubit<DownloadsState> {
     DateTime? scheduledAt,
     String? sourcePage,
     bool autoNext = false,
-  }) =>
-      _engine.add(
-        url: url,
-        directory: directory,
-        fileName: fileName,
-        probe: probe,
-        headers: headers,
-        cookies: cookies,
-        scheduledAt: scheduledAt,
-        sourcePage: sourcePage,
-        autoNext: autoNext,
-      );
+  }) => _engine.add(
+    url: url,
+    directory: directory,
+    fileName: fileName,
+    probe: probe,
+    headers: headers,
+    cookies: cookies,
+    scheduledAt: scheduledAt,
+    sourcePage: sourcePage,
+    autoNext: autoNext,
+  );
 
   /// Adds many links at once (drag-and-drop, share sheet, pasted lists).
   /// Duplicates are skipped. Returns how many were added and how many failed.
-  Future<({int added, int failed})> addMany(List<String> urls, String directory) async {
+  Future<({int added, int failed})> addMany(
+    List<String> urls,
+    String directory,
+  ) async {
     final fresh = urls.where((u) => !isDuplicate(u)).toSet().toList();
     var added = 0;
     var failed = 0;
     for (var i = 0; i < fresh.length; i += 4) {
       final batch = fresh.skip(i).take(4);
-      await Future.wait(batch.map((u) async {
-        try {
-          await _engine.add(url: u, directory: directory);
-          added++;
-        } catch (_) {
-          failed++;
-        }
-      }));
+      await Future.wait(
+        batch.map((u) async {
+          try {
+            await _engine.add(url: u, directory: directory);
+            added++;
+          } catch (_) {
+            failed++;
+          }
+        }),
+      );
     }
     return (added: added, failed: failed);
   }
@@ -231,8 +239,11 @@ class DownloadsCubit extends Cubit<DownloadsState> {
   Future<void> resumeAll() => _engine.resumeAll();
 
   void setFilter(StatusFilter f) => emit(state.copyWith(filter: f));
-  void setCategory(FileCategory? c) =>
-      emit(c == null ? state.copyWith(clearCategory: true) : state.copyWith(category: c));
+  void setCategory(FileCategory? c) => emit(
+    c == null
+        ? state.copyWith(clearCategory: true)
+        : state.copyWith(category: c),
+  );
   void setQuery(String q) => emit(state.copyWith(query: q));
 
   @override

@@ -5,7 +5,6 @@
 .pub-cache/
 .pub/
 build/
-pubspec.lock
 lib/l10n/gen/
 *.iml
 .idea/

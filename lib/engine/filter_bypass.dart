@@ -50,7 +50,8 @@ class FilterBypass {
     return 'DIRECT';
   }
 
-  static bool _isLocal(String h) => h == 'localhost' || h == '127.0.0.1' || h == '::1';
+  static bool _isLocal(String h) =>
+      h == 'localhost' || h == '127.0.0.1' || h == '::1';
 }
 
 // ------------------------------------------------------------------- DoH
@@ -60,12 +61,16 @@ class FilterBypass {
 List<String> parseDohJson(String body) {
   try {
     final root = jsonDecode(body);
-    if (root is! Map || (root['Status'] != null && root['Status'] != 0)) return const [];
+    if (root is! Map || (root['Status'] != null && root['Status'] != 0))
+      return const [];
     final answers = root['Answer'];
     if (answers is! List) return const [];
     return [
       for (final a in answers)
-        if (a is Map && a['type'] == 1 && a['data'] is String && _isIPv4(a['data'] as String))
+        if (a is Map &&
+            a['type'] == 1 &&
+            a['data'] is String &&
+            _isIPv4(a['data'] as String))
           a['data'] as String,
     ];
   } catch (_) {
@@ -73,7 +78,8 @@ List<String> parseDohJson(String body) {
   }
 }
 
-bool _isIPv4(String s) => InternetAddress.tryParse(s)?.type == InternetAddressType.IPv4;
+bool _isIPv4(String s) =>
+    InternetAddress.tryParse(s)?.type == InternetAddressType.IPv4;
 
 /// Resolves host names over HTTPS to public resolvers addressed by IP.
 class DohResolver {
@@ -100,7 +106,8 @@ class DohResolver {
     if (literal != null) return [literal];
 
     final hit = _cache[host];
-    if (hit != null && DateTime.now().difference(hit.$2) < const Duration(minutes: 5)) {
+    if (hit != null &&
+        DateTime.now().difference(hit.$2) < const Duration(minutes: 5)) {
       return hit.$1;
     }
     for (final endpoint in endpoints) {
@@ -113,8 +120,10 @@ class DohResolver {
     }
     if (systemFallback) {
       try {
-        final r = await InternetAddress.lookup(host, type: InternetAddressType.IPv4)
-            .timeout(timeout);
+        final r = await InternetAddress.lookup(
+          host,
+          type: InternetAddressType.IPv4,
+        ).timeout(timeout);
         if (r.isNotEmpty) return r;
       } catch (_) {}
     }
@@ -126,7 +135,8 @@ class DohResolver {
       ..connectionTimeout = timeout
       ..findProxy = (_) => 'DIRECT';
     try {
-      final uri = Uri.parse(endpoint).replace(queryParameters: {'name': host, 'type': 'A'});
+      final uri = Uri.parse(endpoint)
+          .replace(queryParameters: {'name': host, 'type': 'A'});
       final req = await client.getUrl(uri).timeout(timeout);
       req.headers.set('accept', 'application/dns-json');
       final res = await req.close().timeout(timeout);
@@ -153,7 +163,8 @@ List<Uint8List> splitHandshake(
   math.Random? random,
 }) {
   final bytes = data is Uint8List ? data : Uint8List.fromList(data);
-  final isTlsHandshake = bytes.length > 5 && bytes[0] == 0x16 && bytes[1] == 0x03;
+  final isTlsHandshake =
+      bytes.length > 5 && bytes[0] == 0x16 && bytes[1] == 0x03;
   if (!isTlsHandshake) return [bytes];
   final rnd = random ?? math.Random();
   final pieces = <Uint8List>[];
@@ -224,11 +235,18 @@ class _Proxy {
         }
         if (head.length > 16 * 1024) return;
       }
-      final firstLine = ascii.decode(head, allowInvalid: true).split('\r\n').first;
+      final firstLine = ascii
+          .decode(head, allowInvalid: true)
+          .split('\r\n')
+          .first;
       final m = RegExp(r'^CONNECT\s+(\[[^\]]+\]|[^:\s]+):(\d+)\s+HTTP/1\.[01]$')
           .firstMatch(firstLine);
       if (m == null) {
-        client.add(ascii.encode('HTTP/1.1 405 Method Not Allowed\r\nConnection: close\r\n\r\n'));
+        client.add(
+          ascii.encode(
+            'HTTP/1.1 405 Method Not Allowed\r\nConnection: close\r\n\r\n',
+          ),
+        );
         await client.flush();
         return;
       }
@@ -239,12 +257,18 @@ class _Proxy {
       final ips = await resolver.resolve(host);
       for (final ip in ips) {
         try {
-          upstream = await Socket.connect(ip, targetPort, timeout: const Duration(seconds: 10));
+          upstream = await Socket.connect(
+            ip,
+            targetPort,
+            timeout: const Duration(seconds: 10),
+          );
           break;
         } catch (_) {}
       }
       if (upstream == null) {
-        client.add(ascii.encode('HTTP/1.1 502 Bad Gateway\r\nConnection: close\r\n\r\n'));
+        client.add(
+          ascii.encode('HTTP/1.1 502 Bad Gateway\r\nConnection: close\r\n\r\n'),
+        );
         await client.flush();
         return;
       }
@@ -271,7 +295,9 @@ class _Proxy {
           up.add(pieces[i]);
           await up.flush();
           if (pieces.length > 1 && i < pieces.length - 1) {
-            await Future<void>.delayed(Duration(milliseconds: 8 + _rnd.nextInt(12)));
+            await Future<void>.delayed(
+              Duration(milliseconds: 8 + _rnd.nextInt(12)),
+            );
           }
         }
         final rest = () async* {
@@ -298,7 +324,8 @@ class _Proxy {
   /// Index just after the blank line that ends the HTTP headers, or -1.
   static int _headerEnd(List<int> b) {
     for (var i = 3; i < b.length; i++) {
-      if (b[i - 3] == 13 && b[i - 2] == 10 && b[i - 1] == 13 && b[i] == 10) return i + 1;
+      if (b[i - 3] == 13 && b[i - 2] == 10 && b[i - 1] == 13 && b[i] == 10)
+        return i + 1;
     }
     return -1;
   }

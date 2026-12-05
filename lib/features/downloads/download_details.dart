@@ -16,14 +16,17 @@ Future<void> showDownloadDetails(BuildContext context, DownloadTask task) {
   final cubit = context.read<DownloadsCubit>();
   final wide = MediaQuery.sizeOf(context).width >= 640;
   Widget body() => BlocProvider.value(
-        value: cubit,
-        child: DownloadDetailsView(taskId: task.id, fallback: task),
-      );
+    value: cubit,
+    child: DownloadDetailsView(taskId: task.id, fallback: task),
+  );
   if (wide) {
     return showDialog<void>(
       context: context,
       builder: (_) => Dialog(
-        child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 560), child: body()),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 560),
+          child: body(),
+        ),
       ),
     );
   }
@@ -35,7 +38,11 @@ Future<void> showDownloadDetails(BuildContext context, DownloadTask task) {
 }
 
 class DownloadDetailsView extends StatelessWidget {
-  const DownloadDetailsView({super.key, required this.taskId, required this.fallback});
+  const DownloadDetailsView({
+    super.key,
+    required this.taskId,
+    required this.fallback,
+  });
 
   final String taskId;
   final DownloadTask fallback;
@@ -48,8 +55,12 @@ class DownloadDetailsView extends StatelessWidget {
 
     return BlocBuilder<DownloadsCubit, DownloadsState>(
       builder: (context, state) {
-        final t = state.tasks.firstWhere((x) => x.id == taskId, orElse: () => fallback);
-        Widget row(String label, String value, {bool selectable = false}) => Padding(
+        final t = state.tasks.firstWhere(
+          (x) => x.id == taskId,
+          orElse: () => fallback,
+        );
+        Widget row(String label, String value, {bool selectable = false}) =>
+            Padding(
               padding: const EdgeInsets.symmetric(vertical: 6),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -57,8 +68,14 @@ class DownloadDetailsView extends StatelessWidget {
                   Text(label, style: Theme.of(context).textTheme.labelSmall),
                   const SizedBox(height: 2),
                   selectable
-                      ? SelectableText(value, style: Theme.of(context).textTheme.bodyMedium)
-                      : Text(value, style: Theme.of(context).textTheme.bodyMedium),
+                      ? SelectableText(
+                          value,
+                          style: Theme.of(context).textTheme.bodyMedium,
+                        )
+                      : Text(
+                          value,
+                          style: Theme.of(context).textTheme.bodyMedium,
+                        ),
                 ],
               ),
             );
@@ -69,12 +86,20 @@ class DownloadDetailsView extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(l.detailsTitle, style: Theme.of(context).textTheme.titleLarge),
+              Text(
+                l.detailsTitle,
+                style: Theme.of(context).textTheme.titleLarge,
+              ),
               const SizedBox(height: 12),
-              GradientProgressBar(value: t.status == DownloadStatus.completed ? 1 : t.progress),
+              GradientProgressBar(
+                value: t.status == DownloadStatus.completed ? 1 : t.progress,
+              ),
               const SizedBox(height: 8),
               row(l.colName, t.fileName, selectable: true),
-              row(l.colStatus, t.fileMissing ? l.statusFileDeleted : statusLabel(l, t.status)),
+              row(
+                l.colStatus,
+                t.fileMissing ? l.statusFileDeleted : statusLabel(l, t.status),
+              ),
               if (t.status == DownloadStatus.failed)
                 row(l.statusFailed, errorText(l, t.errorCode, t.errorDetail)),
               row(
@@ -85,8 +110,14 @@ class DownloadDetailsView extends StatelessWidget {
               ),
               row(l.detailsSource, t.url, selectable: true),
               row(l.detailsDestination, t.directory, selectable: true),
-              row(l.detailsConnections, formatInt(t.segments.isEmpty ? 1 : t.segments.length, locale)),
-              row(l.detailsResumable, t.rangeSupported ? l.detailsYes : l.detailsNo),
+              row(
+                l.detailsConnections,
+                formatInt(t.segments.isEmpty ? 1 : t.segments.length, locale),
+              ),
+              row(
+                l.detailsResumable,
+                t.rangeSupported ? l.detailsYes : l.detailsNo,
+              ),
               row(l.detailsAdded, formatDateTime(t.createdAt, locale)),
               if (t.completedAt != null)
                 row(l.statusCompleted, formatDateTime(t.completedAt!, locale)),
@@ -95,7 +126,8 @@ class DownloadDetailsView extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.end,
                 children: [
                   TextButton.icon(
-                    onPressed: () => runDownloadAction(context, t, DownloadAction.copyUrl),
+                    onPressed: () =>
+                        runDownloadAction(context, t, DownloadAction.copyUrl),
                     icon: Icon(Icons.link_rounded, color: z.textMuted),
                     label: Text(l.actionCopyUrl),
                   ),

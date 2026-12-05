@@ -33,7 +33,10 @@ class SettingsPage extends StatelessWidget {
         return ListView(
           padding: const EdgeInsets.all(20),
           children: [
-            Text(l.navSettings, style: Theme.of(context).textTheme.headlineMedium),
+            Text(
+              l.navSettings,
+              style: Theme.of(context).textTheme.headlineMedium,
+            ),
             const SizedBox(height: 16),
 
             // ---- Appearance
@@ -42,7 +45,10 @@ class SettingsPage extends StatelessWidget {
               children: [
                 const ThemePicker(),
                 const SizedBox(height: 16),
-                Text(l.accentColor, style: Theme.of(context).textTheme.labelLarge),
+                Text(
+                  l.accentColor,
+                  style: Theme.of(context).textTheme.labelLarge,
+                ),
                 const SizedBox(height: 8),
                 Wrap(
                   spacing: 12,
@@ -55,7 +61,9 @@ class SettingsPage extends StatelessWidget {
                         onTap: () => cubit.setPalette(p),
                       ),
                     _Swatch(
-                      color: s.palette.id == 'custom' ? s.palette.primary : null,
+                      color: s.palette.id == 'custom'
+                          ? s.palette.primary
+                          : null,
                       selected: s.palette.id == 'custom',
                       icon: Icons.colorize_rounded,
                       tooltip: l.customColor,
@@ -69,9 +77,15 @@ class SettingsPage extends StatelessWidget {
                 DropdownButtonFormField<String?>(
                   value: s.languageCode,
                   items: [
-                    DropdownMenuItem(value: null, child: Text(l.languageSystem)),
+                    DropdownMenuItem(
+                      value: null,
+                      child: Text(l.languageSystem),
+                    ),
                     for (final code in supportedLanguageCodes)
-                      DropdownMenuItem(value: code, child: Text(languageNames[code]!)),
+                      DropdownMenuItem(
+                        value: code,
+                        child: Text(languageNames[code]!),
+                      ),
                   ],
                   onChanged: cubit.setLanguage,
                 ),
@@ -83,29 +97,37 @@ class SettingsPage extends StatelessWidget {
             _Section(
               title: l.settingsDownloads,
               children: [
-                Row(children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(l.downloadFolder, style: Theme.of(context).textTheme.labelLarge),
-                        const SizedBox(height: 2),
-                        Text(s.downloadDir,
+                Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            l.downloadFolder,
+                            style: Theme.of(context).textTheme.labelLarge,
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            s.downloadDir,
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
-                            style: Theme.of(context).textTheme.bodySmall),
-                      ],
+                            style: Theme.of(context).textTheme.bodySmall,
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
-                  if (isDesktopPlatform)
-                    TextButton(
-                      onPressed: () async {
-                        final dir = await FilePicker.platform.getDirectoryPath();
-                        if (dir != null) cubit.setDownloadDir(dir);
-                      },
-                      child: Text(l.actionChange),
-                    ),
-                ]),
+                    if (isDesktopPlatform)
+                      TextButton(
+                        onPressed: () async {
+                          final dir = await FilePicker.platform
+                              .getDirectoryPath();
+                          if (dir != null) cubit.setDownloadDir(dir);
+                        },
+                        child: Text(l.actionChange),
+                      ),
+                  ],
+                ),
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
                   value: s.sortIntoFolders,
@@ -129,15 +151,24 @@ class SettingsPage extends StatelessWidget {
                   onChanged: cubit.setConnections,
                 ),
                 const SizedBox(height: 8),
-                Text(l.speedLimitPer, style: Theme.of(context).textTheme.labelLarge),
+                Text(
+                  l.speedLimitPer,
+                  style: Theme.of(context).textTheme.labelLarge,
+                ),
                 const SizedBox(height: 8),
                 DropdownButtonFormField<int>(
-                  value: _speedLimitOptionsKb.contains(s.speedLimitKb) ? s.speedLimitKb : 0,
+                  value: _speedLimitOptionsKb.contains(s.speedLimitKb)
+                      ? s.speedLimitKb
+                      : 0,
                   items: [
                     for (final kb in _speedLimitOptionsKb)
                       DropdownMenuItem(
                         value: kb,
-                        child: Text(kb == 0 ? l.speedLimitNone : formatSpeed(kb * 1024, locale)),
+                        child: Text(
+                          kb == 0
+                              ? l.speedLimitNone
+                              : formatSpeed(kb * 1024, locale),
+                        ),
                       ),
                   ],
                   onChanged: (v) => cubit.setSpeedLimitKb(v ?? 0),
@@ -166,10 +197,16 @@ class SettingsPage extends StatelessWidget {
                   title: l.cleanTempTitle,
                   subtitle: l.cleanTempBody,
                   onTap: () async {
-                    final freed = await context.read<DownloadsCubit>().cleanTempFiles();
+                    final freed = await context
+                        .read<DownloadsCubit>()
+                        .cleanTempFiles();
                     if (!context.mounted) return;
                     ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(content: Text(l.cleanTempDone(formatBytes(freed, locale)))),
+                      SnackBar(
+                        content: Text(
+                          l.cleanTempDone(formatBytes(freed, locale)),
+                        ),
+                      ),
                     );
                   },
                 ),
@@ -192,33 +229,57 @@ class SettingsPage extends StatelessWidget {
             _Section(
               title: l.settingsAbout,
               children: [
-                Row(children: [
-                  const ZapLogo(size: 44),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(l.appName, style: Theme.of(context).textTheme.titleMedium),
-                        Text(l.tagline, style: Theme.of(context).textTheme.bodySmall),
-                      ],
+                Row(
+                  children: [
+                    const ZapLogo(size: 44),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            l.appName,
+                            style: Theme.of(context).textTheme.titleMedium,
+                          ),
+                          Text(
+                            l.tagline,
+                            style: Theme.of(context).textTheme.bodySmall,
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
-                ]),
+                  ],
+                ),
                 const SizedBox(height: 12),
                 Text(l.aboutNote, style: Theme.of(context).textTheme.bodySmall),
                 const SizedBox(height: 12),
-                Row(children: [
-                  Text(l.aboutVersion, style: Theme.of(context).textTheme.bodyMedium),
-                  const Spacer(),
-                  Text(appVersion, style: Theme.of(context).textTheme.bodyMedium),
-                ]),
+                Row(
+                  children: [
+                    Text(
+                      l.aboutVersion,
+                      style: Theme.of(context).textTheme.bodyMedium,
+                    ),
+                    const Spacer(),
+                    Text(
+                      appVersion,
+                      style: Theme.of(context).textTheme.bodyMedium,
+                    ),
+                  ],
+                ),
                 const SizedBox(height: 4),
-                Row(children: [
-                  Text(l.aboutLicense, style: Theme.of(context).textTheme.bodyMedium),
-                  const Spacer(),
-                  Text(appLicense, style: Theme.of(context).textTheme.bodyMedium),
-                ]),
+                Row(
+                  children: [
+                    Text(
+                      l.aboutLicense,
+                      style: Theme.of(context).textTheme.bodyMedium,
+                    ),
+                    const Spacer(),
+                    Text(
+                      appLicense,
+                      style: Theme.of(context).textTheme.bodyMedium,
+                    ),
+                  ],
+                ),
                 const SizedBox(height: 8),
                 _ActionRow(
                   icon: Icons.code_rounded,
@@ -266,8 +327,14 @@ class SettingsPage extends StatelessWidget {
           ),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(l.actionClose)),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(l.actionApply)),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(l.actionClose),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(l.actionApply),
+          ),
         ],
       ),
     );
@@ -340,7 +407,9 @@ class _Swatch extends StatelessWidget {
   Widget build(BuildContext context) {
     final z = context.zap;
     final bg = color ?? z.surfaceRaised;
-    final fg = color == null ? z.textMuted : (bg.computeLuminance() > 0.5 ? Colors.black : Colors.white);
+    final fg = color == null
+        ? z.textMuted
+        : (bg.computeLuminance() > 0.5 ? Colors.black : Colors.white);
     return Tooltip(
       message: tooltip ?? '',
       child: InkWell(
@@ -384,22 +453,27 @@ class _SliderRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final locale = Localizations.localeOf(context).toString();
-    return Row(children: [
-      Expanded(flex: 3, child: Text(label, style: Theme.of(context).textTheme.bodyMedium)),
-      Expanded(
-        flex: 3,
-        child: Slider(
-          value: value.toDouble(),
-          min: min.toDouble(),
-          max: max.toDouble(),
-          divisions: max - min,
-          onChanged: (v) => onChanged(v.round()),
+    return Row(
+      children: [
+        Expanded(
+          flex: 3,
+          child: Text(label, style: Theme.of(context).textTheme.bodyMedium),
         ),
-      ),
-      SizedBox(
-        width: 28,
-        child: Text(formatInt(value, locale), textAlign: TextAlign.end),
-      ),
-    ]);
+        Expanded(
+          flex: 3,
+          child: Slider(
+            value: value.toDouble(),
+            min: min.toDouble(),
+            max: max.toDouble(),
+            divisions: max - min,
+            onChanged: (v) => onChanged(v.round()),
+          ),
+        ),
+        SizedBox(
+          width: 28,
+          child: Text(formatInt(value, locale), textAlign: TextAlign.end),
+        ),
+      ],
+    );
   }
 }

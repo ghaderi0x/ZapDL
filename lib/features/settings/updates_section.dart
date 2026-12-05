@@ -18,15 +18,15 @@ import 'settings_cubit.dart';
 const repoUrl = 'https://github.com/ghaderi0x/ZapDL';
 
 String updateErrorText(AppLocalizations l, String? code) => switch (code) {
-      'rateLimited' => l.updateErrRateLimit,
-      'network' => l.updateErrNetwork,
-      'checksum' => l.updateErrChecksum,
-      'noAsset' => l.updateErrNoAsset,
-      'unsupported' => l.updateErrUnsupported,
-      'install' => l.updateErrInstall,
-      'download' => l.updateErrDownload,
-      _ => l.updateErrGeneric,
-    };
+  'rateLimited' => l.updateErrRateLimit,
+  'network' => l.updateErrNetwork,
+  'checksum' => l.updateErrChecksum,
+  'noAsset' => l.updateErrNoAsset,
+  'unsupported' => l.updateErrUnsupported,
+  'install' => l.updateErrInstall,
+  'download' => l.updateErrDownload,
+  _ => l.updateErrGeneric,
+};
 
 Future<void> openUrl(String url) async {
   try {
@@ -41,10 +41,10 @@ class UpdatesSection extends StatelessWidget {
   Future<void> _check(BuildContext context) {
     final s = context.read<SettingsCubit>().state;
     return context.read<UpdateCubit>().check(
-          includePrereleases: s.betaChannel,
-          force: true,
-          skipped: null,
-        );
+      includePrereleases: s.betaChannel,
+      force: true,
+      skipped: null,
+    );
   }
 
   Future<void> _install(BuildContext context) async {
@@ -73,7 +73,10 @@ class UpdatesSection extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(l.settingsUpdates, style: Theme.of(context).textTheme.titleMedium),
+            Text(
+              l.settingsUpdates,
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
             const SizedBox(height: 8),
             Text(l.updateViaStore),
           ],
@@ -88,33 +91,39 @@ class UpdatesSection extends StatelessWidget {
     return BlocBuilder<UpdateCubit, UpdateState>(
       builder: (context, u) {
         final rel = u.release;
-        final busy = u.phase == UpdatePhase.checking ||
+        final busy =
+            u.phase == UpdatePhase.checking ||
             u.phase == UpdatePhase.downloading ||
             u.phase == UpdatePhase.installing;
         return ZapCard(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(l.settingsUpdates, style: Theme.of(context).textTheme.titleMedium),
+              Text(
+                l.settingsUpdates,
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
               const SizedBox(height: 8),
-              Row(children: [
-                Expanded(
-                  child: Text(
-                    '${l.aboutVersion}: ${cubit.current}',
-                    style: Theme.of(context).textTheme.bodyMedium,
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      '${l.aboutVersion}: ${cubit.current}',
+                      style: Theme.of(context).textTheme.bodyMedium,
+                    ),
                   ),
-                ),
-                FilledButton.tonal(
-                  onPressed: busy ? null : () => _check(context),
-                  child: u.phase == UpdatePhase.checking
-                      ? const SizedBox(
-                          width: 18,
-                          height: 18,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : Text(l.updateCheckNow),
-                ),
-              ]),
+                  FilledButton.tonal(
+                    onPressed: busy ? null : () => _check(context),
+                    child: u.phase == UpdatePhase.checking
+                        ? const SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : Text(l.updateCheckNow),
+                  ),
+                ],
+              ),
               if (u.checkedAt != null)
                 Padding(
                   padding: const EdgeInsets.only(top: 4),
@@ -126,7 +135,11 @@ class UpdatesSection extends StatelessWidget {
               const SizedBox(height: 8),
 
               if (u.phase == UpdatePhase.upToDate)
-                _Line(icon: Icons.check_circle_outline_rounded, color: z.success, text: l.updateUpToDate),
+                _Line(
+                  icon: Icons.check_circle_outline_rounded,
+                  color: z.success,
+                  text: l.updateUpToDate,
+                ),
 
               if (u.phase == UpdatePhase.error)
                 _Line(
@@ -148,7 +161,10 @@ class UpdatesSection extends StatelessWidget {
                 ),
                 if (rel.notes.trim().isNotEmpty) ...[
                   const SizedBox(height: 8),
-                  Text(l.updateWhatsNew, style: Theme.of(context).textTheme.labelLarge),
+                  Text(
+                    l.updateWhatsNew,
+                    style: Theme.of(context).textTheme.labelLarge,
+                  ),
                   const SizedBox(height: 4),
                   ConstrainedBox(
                     constraints: const BoxConstraints(maxHeight: 140),
@@ -169,10 +185,15 @@ class UpdatesSection extends StatelessWidget {
                 Text(
                   u.speed > 0
                       ? '${u.progress == null ? '' : formatPercent(u.progress!, locale)} · ${formatSpeed(u.speed, locale)}'
-                      : (u.progress == null ? '' : formatPercent(u.progress!, locale)),
+                      : (u.progress == null
+                            ? ''
+                            : formatPercent(u.progress!, locale)),
                   style: Theme.of(context).textTheme.bodySmall,
                 ),
-                TextButton(onPressed: cubit.cancelDownload, child: Text(l.updateCancel)),
+                TextButton(
+                  onPressed: cubit.cancelDownload,
+                  child: Text(l.updateCancel),
+                ),
               ],
 
               if (u.phase == UpdatePhase.ready) ...[
@@ -188,76 +209,98 @@ class UpdatesSection extends StatelessWidget {
                     },
                   ),
                 _Line(
-                  icon: u.verified ? Icons.verified_outlined : Icons.info_outline_rounded,
+                  icon: u.verified
+                      ? Icons.verified_outlined
+                      : Icons.info_outline_rounded,
                   color: u.verified ? z.success : z.warning,
                   text: u.verified ? l.updateVerified : l.updateNotVerified,
                 ),
                 if (u.outcome == InstallOutcome.revealed)
-                  Text(l.updateInstallManually, style: Theme.of(context).textTheme.bodySmall),
+                  Text(
+                    l.updateInstallManually,
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
                 if (u.outcome == InstallOutcome.openedForUser)
-                  Text(l.updateFollowSystem, style: Theme.of(context).textTheme.bodySmall),
+                  Text(
+                    l.updateFollowSystem,
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
                 const SizedBox(height: 8),
               ],
 
-              Wrap(spacing: 8, runSpacing: 8, children: [
-                if (u.phase == UpdatePhase.available || (u.phase == UpdatePhase.error && rel != null && u.asset != null))
-                  if (u.asset != null)
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  if (u.phase == UpdatePhase.available ||
+                      (u.phase == UpdatePhase.error &&
+                          rel != null &&
+                          u.asset != null))
+                    if (u.asset != null)
+                      FilledButton.icon(
+                        icon: const Icon(Icons.download_rounded),
+                        label: Text(l.updateDownload),
+                        onPressed: cubit.download,
+                      )
+                    else
+                      FilledButton.icon(
+                        icon: const Icon(Icons.open_in_new_rounded),
+                        label: Text(l.updateOpenReleasePage),
+                        onPressed: () => openUrl(
+                          rel?.pageUrl.isNotEmpty == true
+                              ? rel!.pageUrl
+                              : '$repoUrl/releases',
+                        ),
+                      ),
+                  if (u.phase == UpdatePhase.ready)
                     FilledButton.icon(
-                      icon: const Icon(Icons.download_rounded),
-                      label: Text(l.updateDownload),
-                      onPressed: cubit.download,
-                    )
-                  else
-                    FilledButton.icon(
-                      icon: const Icon(Icons.open_in_new_rounded),
-                      label: Text(l.updateOpenReleasePage),
-                      onPressed: () => openUrl(rel?.pageUrl.isNotEmpty == true ? rel!.pageUrl : '$repoUrl/releases'),
+                      icon: const Icon(Icons.system_update_rounded),
+                      label: Text(l.updateInstall),
+                      onPressed: () => _install(context),
                     ),
-                if (u.phase == UpdatePhase.ready)
-                  FilledButton.icon(
-                    icon: const Icon(Icons.system_update_rounded),
-                    label: Text(l.updateInstall),
-                    onPressed: () => _install(context),
-                  ),
-                if (u.phase == UpdatePhase.available && rel != null)
+                  if (u.phase == UpdatePhase.available && rel != null)
+                    TextButton(
+                      onPressed: () {
+                        settings.skipVersion(rel.version.toString());
+                        cubit.dismiss();
+                      },
+                      child: Text(l.updateSkip),
+                    ),
+                  if (!Platform.isIOS)
+                    OutlinedButton.icon(
+                      icon: const Icon(Icons.folder_open_rounded),
+                      label: Text(l.updateFromFile),
+                      onPressed: busy ? null : () => _pickFile(context),
+                    ),
                   TextButton(
-                    onPressed: () {
-                      settings.skipVersion(rel.version.toString());
-                      cubit.dismiss();
-                    },
-                    child: Text(l.updateSkip),
+                    onPressed: () => openUrl('$repoUrl/releases'),
+                    child: Text(l.updateAllReleases),
                   ),
-                if (!Platform.isIOS)
-                  OutlinedButton.icon(
-                    icon: const Icon(Icons.folder_open_rounded),
-                    label: Text(l.updateFromFile),
-                    onPressed: busy ? null : () => _pickFile(context),
-                  ),
-                TextButton(
-                  onPressed: () => openUrl('$repoUrl/releases'),
-                  child: Text(l.updateAllReleases),
-                ),
-              ]),
+                ],
+              ),
               const Divider(height: 24),
               BlocBuilder<SettingsCubit, SettingsState>(
                 buildWhen: (a, b) =>
-                    a.autoCheckUpdates != b.autoCheckUpdates || a.betaChannel != b.betaChannel,
-                builder: (context, s) => Column(children: [
-                  SwitchListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: Text(l.updateAuto),
-                    subtitle: Text(l.updateAutoDesc),
-                    value: s.autoCheckUpdates,
-                    onChanged: settings.setAutoCheckUpdates,
-                  ),
-                  SwitchListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: Text(l.updateBeta),
-                    subtitle: Text(l.updateBetaDesc),
-                    value: s.betaChannel,
-                    onChanged: settings.setBetaChannel,
-                  ),
-                ]),
+                    a.autoCheckUpdates != b.autoCheckUpdates ||
+                    a.betaChannel != b.betaChannel,
+                builder: (context, s) => Column(
+                  children: [
+                    SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: Text(l.updateAuto),
+                      subtitle: Text(l.updateAutoDesc),
+                      value: s.autoCheckUpdates,
+                      onChanged: settings.setAutoCheckUpdates,
+                    ),
+                    SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: Text(l.updateBeta),
+                      subtitle: Text(l.updateBetaDesc),
+                      value: s.betaChannel,
+                      onChanged: settings.setBetaChannel,
+                    ),
+                  ],
+                ),
               ),
             ],
           ),
@@ -276,11 +319,14 @@ class _Line extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.symmetric(vertical: 2),
-        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Icon(icon, size: 18, color: color),
-          const SizedBox(width: 8),
-          Expanded(child: Text(text)),
-        ]),
-      );
+    padding: const EdgeInsets.symmetric(vertical: 2),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(icon, size: 18, color: color),
+        const SizedBox(width: 8),
+        Expanded(child: Text(text)),
+      ],
+    ),
+  );
 }

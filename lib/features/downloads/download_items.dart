@@ -12,11 +12,11 @@ import 'download_details.dart';
 import 'downloads_cubit.dart';
 
 Color _statusColor(ZapColors z, DownloadTask t) => switch (t.status) {
-      DownloadStatus.completed => t.fileMissing ? z.warning : z.success,
-      DownloadStatus.failed => z.error,
-      DownloadStatus.paused || DownloadStatus.canceled => z.textMuted,
-      _ => z.accent,
-    };
+  DownloadStatus.completed => t.fileMissing ? z.warning : z.success,
+  DownloadStatus.failed => z.error,
+  DownloadStatus.paused || DownloadStatus.canceled => z.textMuted,
+  _ => z.accent,
+};
 
 String _statusText(AppLocalizations l, DownloadTask t, String locale) {
   if (t.fileMissing) return l.statusFileDeleted;
@@ -56,11 +56,13 @@ Future<void> _showContextMenu(
       for (final a in actionsFor(t))
         PopupMenuItem(
           value: a,
-          child: Row(children: [
-            Icon(actionIcon(a), size: 18, color: z.textMuted),
-            const SizedBox(width: 12),
-            Text(actionLabel(l, a)),
-          ]),
+          child: Row(
+            children: [
+              Icon(actionIcon(a), size: 18, color: z.textMuted),
+              const SizedBox(width: 12),
+              Text(actionLabel(l, a)),
+            ],
+          ),
         ),
     ],
   );
@@ -85,11 +87,13 @@ class DownloadMenuButton extends StatelessWidget {
         for (final a in actionsFor(task))
           PopupMenuItem(
             value: a,
-            child: Row(children: [
-              Icon(actionIcon(a), size: 18, color: z.textMuted),
-              const SizedBox(width: 12),
-              Flexible(child: Text(actionLabel(l, a))),
-            ]),
+            child: Row(
+              children: [
+                Icon(actionIcon(a), size: 18, color: z.textMuted),
+                const SizedBox(width: 12),
+                Flexible(child: Text(actionLabel(l, a))),
+              ],
+            ),
           ),
       ],
     );
@@ -128,109 +132,110 @@ class DownloadCard extends StatelessWidget {
     final locale = Localizations.localeOf(context).toString();
     final t = task;
     final category = DownloadsState.categoryOf(t);
-    final showBar = t.status == DownloadStatus.downloading ||
+    final showBar =
+        t.status == DownloadStatus.downloading ||
         t.status == DownloadStatus.paused ||
         t.status == DownloadStatus.queued ||
         (t.status == DownloadStatus.failed && t.receivedBytes > 0);
-    final failed = t.status == DownloadStatus.failed ||
+    final failed =
+        t.status == DownloadStatus.failed ||
         t.status == DownloadStatus.canceled ||
         t.fileMissing;
 
     return ZapCard(
-        onTap: () => showDownloadDetails(context, t),
-        onSecondaryTapDown: (d) => _showContextMenu(context, t, d.globalPosition),
-        padding: const EdgeInsetsDirectional.fromSTEB(14, 12, 4, 12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                IconTile(icon: categoryIcon(category)),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      OpenableName(
-                        task: t,
-                        style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                              decoration: failed ? TextDecoration.lineThrough : null,
-                              color: failed ? z.textMuted : null,
-                            ),
+      onTap: () => showDownloadDetails(context, t),
+      onSecondaryTapDown: (d) => _showContextMenu(context, t, d.globalPosition),
+      padding: const EdgeInsetsDirectional.fromSTEB(14, 12, 4, 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              IconTile(icon: categoryIcon(category)),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    OpenableName(
+                      task: t,
+                      style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                        decoration: failed ? TextDecoration.lineThrough : null,
+                        color: failed ? z.textMuted : null,
                       ),
-                      const SizedBox(height: 2),
-                      Text(
-                        _subtitle(l, t, locale),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: Theme.of(context)
-                            .textTheme
-                            .bodySmall
-                            ?.copyWith(color: _statusColor(z, t)),
-                      ),
-                    ],
-                  ),
-                ),
-                if (t.status == DownloadStatus.downloading && t.progress != null)
-                  Padding(
-                    padding: const EdgeInsetsDirectional.only(end: 4),
-                    child: Text(
-                      formatPercent(t.progress!, locale),
-                      style: Theme.of(context)
-                          .textTheme
-                          .labelLarge
-                          ?.copyWith(color: z.accent),
                     ),
-                  ),
-                _PrimaryActionButton(task: t),
-                DownloadMenuButton(task: t),
-              ],
-            ),
-            if (showBar) ...[
-              const SizedBox(height: 10),
-              Padding(
-                padding: const EdgeInsetsDirectional.only(end: 10),
-                child: GradientProgressBar(
-                  value: t.progress,
-                  solidColor: t.status == DownloadStatus.paused
-                      ? z.textMuted
-                      : (t.status == DownloadStatus.failed ? z.error : null),
+                    const SizedBox(height: 2),
+                    Text(
+                      _subtitle(l, t, locale),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context).textTheme.bodySmall
+                          ?.copyWith(color: _statusColor(z, t)),
+                    ),
+                  ],
                 ),
               ),
-            ],
-            const SizedBox(height: 10),
-            Wrap(
-              spacing: 8,
-              runSpacing: 6,
-              children: [
-                InfoChip(
-                  icon: Icons.download_rounded,
-                  label: t.status == DownloadStatus.completed
-                      ? formatBytes(t.totalBytes > 0 ? t.totalBytes : t.receivedBytes, locale)
-                      : t.totalBytes > 0
-                          ? '${formatBytes(t.receivedBytes, locale)} / ${formatBytes(t.totalBytes, locale)}'
-                          : formatBytes(t.receivedBytes, locale),
+              if (t.status == DownloadStatus.downloading && t.progress != null)
+                Padding(
+                  padding: const EdgeInsetsDirectional.only(end: 4),
+                  child: Text(
+                    formatPercent(t.progress!, locale),
+                    style: Theme.of(context).textTheme.labelLarge
+                        ?.copyWith(color: z.accent),
+                  ),
                 ),
-                if (t.etaSeconds != null)
-                  InfoChip(
-                    icon: Icons.schedule_rounded,
-                    label: formatDuration(t.etaSeconds!, locale),
-                  ),
-                if (t.status == DownloadStatus.downloading)
-                  InfoChip(
-                    icon: Icons.speed_rounded,
-                    label: formatSpeed(t.speedBps, locale),
-                    filled: true,
-                  ),
-                if (t.status == DownloadStatus.completed && t.completedAt != null)
-                  InfoChip(
-                    icon: Icons.event_available_rounded,
-                    label: formatDate(t.completedAt!, locale),
-                  ),
-              ],
+              _PrimaryActionButton(task: t),
+              DownloadMenuButton(task: t),
+            ],
+          ),
+          if (showBar) ...[
+            const SizedBox(height: 10),
+            Padding(
+              padding: const EdgeInsetsDirectional.only(end: 10),
+              child: GradientProgressBar(
+                value: t.progress,
+                solidColor: t.status == DownloadStatus.paused
+                    ? z.textMuted
+                    : (t.status == DownloadStatus.failed ? z.error : null),
+              ),
             ),
           ],
-        ),
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 8,
+            runSpacing: 6,
+            children: [
+              InfoChip(
+                icon: Icons.download_rounded,
+                label: t.status == DownloadStatus.completed
+                    ? formatBytes(
+                        t.totalBytes > 0 ? t.totalBytes : t.receivedBytes,
+                        locale,
+                      )
+                    : t.totalBytes > 0
+                    ? '${formatBytes(t.receivedBytes, locale)} / ${formatBytes(t.totalBytes, locale)}'
+                    : formatBytes(t.receivedBytes, locale),
+              ),
+              if (t.etaSeconds != null)
+                InfoChip(
+                  icon: Icons.schedule_rounded,
+                  label: formatDuration(t.etaSeconds!, locale),
+                ),
+              if (t.status == DownloadStatus.downloading)
+                InfoChip(
+                  icon: Icons.speed_rounded,
+                  label: formatSpeed(t.speedBps, locale),
+                  filled: true,
+                ),
+              if (t.status == DownloadStatus.completed && t.completedAt != null)
+                InfoChip(
+                  icon: Icons.event_available_rounded,
+                  label: formatDate(t.completedAt!, locale),
+                ),
+            ],
+          ),
+        ],
+      ),
     );
   }
 }
@@ -245,7 +250,9 @@ class DownloadTableHeader extends StatelessWidget {
     final style = Theme.of(context).textTheme.labelSmall;
     Widget cell(String text, int flex, {double? width}) {
       final w = Text(text, style: style);
-      return width != null ? SizedBox(width: width, child: w) : Expanded(flex: flex, child: w);
+      return width != null
+          ? SizedBox(width: width, child: w)
+          : Expanded(flex: flex, child: w);
     }
 
     return Padding(
@@ -284,7 +291,8 @@ class _DownloadRowState extends State<DownloadRow> {
     final t = widget.task;
     final category = DownloadsState.categoryOf(t);
     final textTheme = Theme.of(context).textTheme;
-    final active = t.status == DownloadStatus.downloading ||
+    final active =
+        t.status == DownloadStatus.downloading ||
         t.status == DownloadStatus.paused ||
         t.status == DownloadStatus.queued;
 
@@ -295,7 +303,8 @@ class _DownloadRowState extends State<DownloadRow> {
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: () => showDownloadDetails(context, t),
-        onSecondaryTapDown: (d) => _showContextMenu(context, t, d.globalPosition),
+        onSecondaryTapDown: (d) =>
+            _showContextMenu(context, t, d.globalPosition),
         onDoubleTap: t.status == DownloadStatus.completed
             ? () => runDownloadAction(context, t, DownloadAction.openFile)
             : null,
@@ -311,20 +320,25 @@ class _DownloadRowState extends State<DownloadRow> {
             children: [
               Expanded(
                 flex: 4,
-                child: Row(children: [
-                  Icon(categoryIcon(category), color: z.textMuted, size: 22),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        OpenableName(task: t, style: textTheme.bodyLarge),
-                        Text(categoryLabel(l, category), style: textTheme.labelSmall),
-                      ],
+                child: Row(
+                  children: [
+                    Icon(categoryIcon(category), color: z.textMuted, size: 22),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          OpenableName(task: t, style: textTheme.bodyLarge),
+                          Text(
+                            categoryLabel(l, category),
+                            style: textTheme.labelSmall,
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
-                ]),
+                  ],
+                ),
               ),
               SizedBox(
                 width: 100,
@@ -342,7 +356,8 @@ class _DownloadRowState extends State<DownloadRow> {
                         children: [
                           Text(
                             [
-                              if (t.progress != null) formatPercent(t.progress!, locale),
+                              if (t.progress != null)
+                                formatPercent(t.progress!, locale),
                               if (t.status == DownloadStatus.downloading)
                                 formatSpeed(t.speedBps, locale)
                               else
@@ -355,8 +370,9 @@ class _DownloadRowState extends State<DownloadRow> {
                             padding: const EdgeInsetsDirectional.only(end: 24),
                             child: GradientProgressBar(
                               value: t.progress,
-                              solidColor:
-                                  t.status == DownloadStatus.paused ? z.textMuted : null,
+                              solidColor: t.status == DownloadStatus.paused
+                                  ? z.textMuted
+                                  : null,
                             ),
                           ),
                         ],
@@ -367,14 +383,18 @@ class _DownloadRowState extends State<DownloadRow> {
                             : '',
                         child: Text(
                           _statusText(l, t, locale),
-                          style: textTheme.bodyMedium?.copyWith(color: _statusColor(z, t)),
+                          style: textTheme.bodyMedium?.copyWith(
+                            color: _statusColor(z, t),
+                          ),
                         ),
                       ),
               ),
               SizedBox(
                 width: 90,
                 child: Text(
-                  t.etaSeconds != null ? formatDuration(t.etaSeconds!, locale) : '—',
+                  t.etaSeconds != null
+                      ? formatDuration(t.etaSeconds!, locale)
+                      : '—',
                   style: textTheme.bodyMedium,
                 ),
               ),
@@ -394,7 +414,6 @@ class _DownloadRowState extends State<DownloadRow> {
     );
   }
 }
-
 
 /// File name that opens the file when tapped (finished downloads only).
 /// While a download is unfinished, or its file is gone, a tap falls through to
@@ -418,10 +437,17 @@ class _OpenableNameState extends State<OpenableName> {
     final openable = t.status == DownloadStatus.completed && !t.fileMissing;
     var style = widget.style;
     if (openable && _hover) {
-      style = (style ?? const TextStyle())
-          .copyWith(decoration: TextDecoration.underline, color: context.zap.accent);
+      style = (style ?? const TextStyle()).copyWith(
+        decoration: TextDecoration.underline,
+        color: context.zap.accent,
+      );
     }
-    final text = Text(t.fileName, maxLines: 1, overflow: TextOverflow.ellipsis, style: style);
+    final text = Text(
+      t.fileName,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: style,
+    );
     if (!openable) return text;
     return MouseRegion(
       cursor: SystemMouseCursors.click,

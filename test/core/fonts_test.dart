@@ -8,10 +8,10 @@ import 'package:zapdl/features/settings/settings_cubit.dart';
 void main() {
   test('every supported language has a bundled font and a direction', () {
     final pubspec = File('pubspec.yaml').readAsStringSync();
-    final declared = RegExp(r'^\s*-\s*family:\s*(\S+)', multiLine: true)
-        .allMatches(pubspec)
-        .map((m) => m.group(1)!)
-        .toSet();
+    final declared = RegExp(
+      r'^\s*-\s*family:\s*(\S+)',
+      multiLine: true,
+    ).allMatches(pubspec).map((m) => m.group(1)!).toSet();
     for (final code in supportedLanguageCodes) {
       expect(declared, contains(AppFonts.familyFor(code)), reason: code);
       expect(AppFonts.fallbackFor(code), isNotEmpty);
@@ -29,13 +29,19 @@ void main() {
     }
   });
 
-  test('Persian and Arabic are right-to-left; the others are left-to-right', () {
-    expect(AppFonts.directionFor('fa'), TextDirection.rtl);
-    expect(AppFonts.directionFor('ar'), TextDirection.rtl);
-    for (final c in ['en', 'es', 'zh', 'ru']) {
-      expect(AppFonts.directionFor(c), TextDirection.ltr, reason: c);
-    }
-  });
+  test(
+    'Persian and Arabic are right-to-left; the others are left-to-right',
+    () {
+      expect(AppFonts.directionFor('fa'), TextDirection.rtl);
+      expect(AppFonts.directionFor('ar'), TextDirection.rtl);
+      for (final c in ['en', 'es', 'zh', 'ru']) {
+        expect(AppFonts.directionFor(c), TextDirection.ltr, reason: c);
+      }
+    },
+  );
 
-  test('Persian uses Vazirmatn', () => expect(AppFonts.familyFor('fa'), 'Vazirmatn'));
+  test(
+    'Persian uses Vazirmatn',
+    () => expect(AppFonts.familyFor('fa'), 'Vazirmatn'),
+  );
 }

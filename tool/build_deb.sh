@@ -42,7 +42,7 @@ Section: net
 Priority: optional
 Architecture: amd64
 Installed-Size: $SIZE
-Maintainer: ZapDL <noreply@users.noreply.github.com>
+Maintainer: A.M Ghaderi <noreply@users.noreply.github.com>
 Depends: libgtk-3-0, libayatana-appindicator3-1, libsecret-1-0, libnotify4
 Description: Fast, honest download manager
  ZapDL downloads files with multiple connections and resume, and saves videos

@@ -66,39 +66,39 @@ class UpdateState extends Equatable {
     DateTime? checkedAt,
     InstallOutcome? outcome,
     String? localNote,
-  }) =>
-      UpdateState(
-        phase: phase ?? this.phase,
-        release: release ?? this.release,
-        asset: asset ?? this.asset,
-        progress: clearProgress ? null : (progress ?? this.progress),
-        speed: speed ?? this.speed,
-        file: file ?? this.file,
-        verified: verified ?? this.verified,
-        errorCode: clearError ? null : (errorCode ?? this.errorCode),
-        checkedAt: checkedAt ?? this.checkedAt,
-        outcome: outcome ?? this.outcome,
-        localNote: localNote ?? this.localNote,
-      );
+  }) => UpdateState(
+    phase: phase ?? this.phase,
+    release: release ?? this.release,
+    asset: asset ?? this.asset,
+    progress: clearProgress ? null : (progress ?? this.progress),
+    speed: speed ?? this.speed,
+    file: file ?? this.file,
+    verified: verified ?? this.verified,
+    errorCode: clearError ? null : (errorCode ?? this.errorCode),
+    checkedAt: checkedAt ?? this.checkedAt,
+    outcome: outcome ?? this.outcome,
+    localNote: localNote ?? this.localNote,
+  );
 
   @override
   List<Object?> get props => [
-        phase,
-        release?.tag,
-        asset?.name,
-        progress,
-        speed,
-        file,
-        verified,
-        errorCode,
-        checkedAt,
-        outcome,
-        localNote,
-      ];
+    phase,
+    release?.tag,
+    asset?.name,
+    progress,
+    speed,
+    file,
+    verified,
+    errorCode,
+    checkedAt,
+    outcome,
+    localNote,
+  ];
 }
 
 class UpdateCubit extends Cubit<UpdateState> {
-  UpdateCubit(this.service) : super(UpdateState(checkedAt: service.lastChecked));
+  UpdateCubit(this.service)
+    : super(UpdateState(checkedAt: service.lastChecked));
 
   final UpdateService service;
 
@@ -117,25 +117,40 @@ class UpdateCubit extends Cubit<UpdateState> {
         state.phase == UpdatePhase.installing) {
       return null;
     }
-    if (!silent) emit(state.copyWith(phase: UpdatePhase.checking, clearError: true));
+    if (!silent)
+      emit(state.copyWith(phase: UpdatePhase.checking, clearError: true));
     try {
-      final r = await service.check(includePrereleases: includePrereleases, force: force);
+      final r = await service.check(
+        includePrereleases: includePrereleases,
+        force: force,
+      );
       final rel = r.release;
       if (r.newer && rel != null) {
-        final hidden = silent && skipped != null && skipped == rel.version.toString();
+        final hidden =
+            silent && skipped != null && skipped == rel.version.toString();
         if (hidden) {
-          emit(state.copyWith(phase: UpdatePhase.upToDate, checkedAt: r.checkedAt));
+          emit(
+            state.copyWith(phase: UpdatePhase.upToDate, checkedAt: r.checkedAt),
+          );
           return null;
         }
-        emit(UpdateState(
-          phase: UpdatePhase.available,
-          release: rel,
-          asset: service.assetFor(rel),
-          checkedAt: r.checkedAt,
-        ));
+        emit(
+          UpdateState(
+            phase: UpdatePhase.available,
+            release: rel,
+            asset: service.assetFor(rel),
+            checkedAt: r.checkedAt,
+          ),
+        );
         return rel;
       }
-      emit(UpdateState(phase: UpdatePhase.upToDate, release: rel, checkedAt: r.checkedAt));
+      emit(
+        UpdateState(
+          phase: UpdatePhase.upToDate,
+          release: rel,
+          checkedAt: r.checkedAt,
+        ),
+      );
     } on UpdateException catch (e) {
       // Silent (automatic) checks never nag about network problems.
       if (!silent) {
@@ -152,22 +167,36 @@ class UpdateCubit extends Cubit<UpdateState> {
       emit(state.copyWith(phase: UpdatePhase.error, errorCode: 'noAsset'));
       return;
     }
-    emit(state.copyWith(phase: UpdatePhase.downloading, clearProgress: true, clearError: true));
+    emit(
+      state.copyWith(
+        phase: UpdatePhase.downloading,
+        clearProgress: true,
+        clearError: true,
+      ),
+    );
     try {
-      final r = await service.download(rel, asset, onProgress: (got, total, speed) {
-        if (isClosed || state.phase != UpdatePhase.downloading) return;
-        emit(state.copyWith(
-          progress: total > 0 ? (got / total).clamp(0.0, 1.0) : null,
-          clearProgress: total <= 0,
-          speed: speed,
-        ));
-      });
-      emit(state.copyWith(
-        phase: UpdatePhase.ready,
-        file: r.file.path,
-        verified: r.verified,
-        progress: 1,
-      ));
+      final r = await service.download(
+        rel,
+        asset,
+        onProgress: (got, total, speed) {
+          if (isClosed || state.phase != UpdatePhase.downloading) return;
+          emit(
+            state.copyWith(
+              progress: total > 0 ? (got / total).clamp(0.0, 1.0) : null,
+              clearProgress: total <= 0,
+              speed: speed,
+            ),
+          );
+        },
+      );
+      emit(
+        state.copyWith(
+          phase: UpdatePhase.ready,
+          file: r.file.path,
+          verified: r.verified,
+          progress: 1,
+        ),
+      );
     } on UpdateException catch (e) {
       emit(state.copyWith(phase: UpdatePhase.error, errorCode: e.code));
     }
@@ -187,7 +216,7 @@ class UpdateCubit extends Cubit<UpdateState> {
     if (path == null) return null;
     emit(state.copyWith(phase: UpdatePhase.installing, clearError: true));
     try {
-      final o = await service.install(File(path));
+      final o = await service.install(File(path), verified: state.verified);
       emit(state.copyWith(phase: UpdatePhase.ready, outcome: o));
       return o;
     } on UpdateException catch (e) {
@@ -213,14 +242,18 @@ class UpdateCubit extends Cubit<UpdateState> {
     final v = versionFromFileName(file.uri.pathSegments.last);
     final note = v == null
         ? 'unknown'
-        : (v > service.currentVersion ? 'newer' : (v < service.currentVersion ? 'older' : 'same'));
-    emit(UpdateState(
-      phase: UpdatePhase.ready,
-      file: file.path,
-      verified: check == true,
-      localNote: note,
-      checkedAt: state.checkedAt,
-    ));
+        : (v > service.currentVersion
+              ? 'newer'
+              : (v < service.currentVersion ? 'older' : 'same'));
+    emit(
+      UpdateState(
+        phase: UpdatePhase.ready,
+        file: file.path,
+        verified: check == true,
+        localNote: note,
+        checkedAt: state.checkedAt,
+      ),
+    );
   }
 
   void dismiss() => emit(UpdateState(checkedAt: state.checkedAt));

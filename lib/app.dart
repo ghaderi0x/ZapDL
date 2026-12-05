@@ -33,35 +33,49 @@ class _BootstrapState extends State<Bootstrap> {
     return FutureBuilder<void>(
       future: _ready,
       builder: (context, snapshot) {
-        if (snapshot.connectionState == ConnectionState.done && !snapshot.hasError) {
+        if (snapshot.connectionState == ConnectionState.done &&
+            !snapshot.hasError) {
           return const ZapApp();
         }
         // Splash uses the default accent in dark mode; the full theme is not
         // available until settings load.
-        final splashTheme = AppTheme.build(AccentPalette.defaultPalette, Brightness.dark);
+        final splashTheme = AppTheme.build(
+          AccentPalette.defaultPalette,
+          Brightness.dark,
+        );
         return MaterialApp(
           debugShowCheckedModeBanner: false,
           theme: splashTheme,
-          home: Builder(builder: (context) {
-            return Scaffold(
-              body: Center(
-                child: snapshot.hasError
-                    ? Padding(
-                        padding: const EdgeInsets.all(24),
-                        child: Text('${snapshot.error}', textAlign: TextAlign.center),
-                      )
-                    : const Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          ZapLogo(size: 88),
-                          SizedBox(height: 16),
-                          Text('ZapDL',
-                              style: TextStyle(fontSize: 28, fontWeight: FontWeight.w700)),
-                        ],
-                      ),
-              ),
-            );
-          }),
+          home: Builder(
+            builder: (context) {
+              return Scaffold(
+                body: Center(
+                  child: snapshot.hasError
+                      ? Padding(
+                          padding: const EdgeInsets.all(24),
+                          child: Text(
+                            '${snapshot.error}',
+                            textAlign: TextAlign.center,
+                          ),
+                        )
+                      : const Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            ZapLogo(size: 88),
+                            SizedBox(height: 16),
+                            Text(
+                              'ZapDL',
+                              style: TextStyle(
+                                fontSize: 28,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ],
+                        ),
+                ),
+              );
+            },
+          ),
         );
       },
     );
@@ -76,35 +90,35 @@ class ZapApp extends StatelessWidget {
     return RepositoryProvider<UrlHistory>.value(
       value: getIt<UrlHistory>(),
       child: MultiBlocProvider(
-      providers: [
-        BlocProvider<SettingsCubit>.value(value: getIt<SettingsCubit>()),
-        BlocProvider<DownloadsCubit>.value(value: getIt<DownloadsCubit>()),
-        BlocProvider<UpdateCubit>.value(value: getIt<UpdateCubit>()),
-      ],
-      child: BlocBuilder<SettingsCubit, SettingsState>(
-        builder: (context, s) {
-          return MaterialApp(
-            title: 'ZapDL',
-            debugShowCheckedModeBanner: false,
-            theme: AppTheme.build(s.palette, Brightness.light),
-            darkTheme: AppTheme.build(s.palette, Brightness.dark),
-            themeMode: s.themeMode,
-            locale: s.locale,
-            supportedLocales: AppLocalizations.supportedLocales,
-            localizationsDelegates: const [
-              AppLocalizations.delegate,
-              GlobalMaterialLocalizations.delegate,
-              GlobalWidgetsLocalizations.delegate,
-              GlobalCupertinoLocalizations.delegate,
-            ],
-            builder: zapAppBuilder,
-            // Onboarding is a mobile experience; desktop goes straight in.
-            home: (isMobilePlatform && !s.onboardingDone)
-                ? const OnboardingPage()
-                : const AdaptiveShell(),
-          );
-        },
-      ),
+        providers: [
+          BlocProvider<SettingsCubit>.value(value: getIt<SettingsCubit>()),
+          BlocProvider<DownloadsCubit>.value(value: getIt<DownloadsCubit>()),
+          BlocProvider<UpdateCubit>.value(value: getIt<UpdateCubit>()),
+        ],
+        child: BlocBuilder<SettingsCubit, SettingsState>(
+          builder: (context, s) {
+            return MaterialApp(
+              title: 'ZapDL',
+              debugShowCheckedModeBanner: false,
+              theme: AppTheme.build(s.palette, Brightness.light),
+              darkTheme: AppTheme.build(s.palette, Brightness.dark),
+              themeMode: s.themeMode,
+              locale: s.locale,
+              supportedLocales: AppLocalizations.supportedLocales,
+              localizationsDelegates: const [
+                AppLocalizations.delegate,
+                GlobalMaterialLocalizations.delegate,
+                GlobalWidgetsLocalizations.delegate,
+                GlobalCupertinoLocalizations.delegate,
+              ],
+              builder: zapAppBuilder,
+              // Onboarding is a mobile experience; desktop goes straight in.
+              home: (isMobilePlatform && !s.onboardingDone)
+                  ? const OnboardingPage()
+                  : const AdaptiveShell(),
+            );
+          },
+        ),
       ),
     );
   }

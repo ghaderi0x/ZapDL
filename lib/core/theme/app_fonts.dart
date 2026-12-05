@@ -26,10 +26,10 @@ abstract final class AppFonts {
   ];
 
   static String familyFor(String languageCode) => switch (languageCode) {
-        'fa' || 'ar' => vazirmatn,
-        'zh' => notoSansSc,
-        _ => inter,
-      };
+    'fa' || 'ar' => vazirmatn,
+    'zh' => notoSansSc,
+    _ => inter,
+  };
 
   /// File names and URLs can contain any script, so every language falls back
   /// to the other bundled families and then to system CJK fonts.
@@ -43,16 +43,23 @@ abstract final class AppFonts {
   }
 
   static TextDirection directionFor(String languageCode) =>
-      _rtlLanguages.contains(languageCode) ? TextDirection.rtl : TextDirection.ltr;
+      _rtlLanguages.contains(languageCode)
+      ? TextDirection.rtl
+      : TextDirection.ltr;
 
   /// Returns [base] with the language's font family applied to every text style.
   static ThemeData applyTo(ThemeData base, String languageCode) {
     final family = familyFor(languageCode);
     final fallback = fallbackFor(languageCode);
     return base.copyWith(
-      textTheme: base.textTheme.apply(fontFamily: family, fontFamilyFallback: fallback),
-      primaryTextTheme:
-          base.primaryTextTheme.apply(fontFamily: family, fontFamilyFallback: fallback),
+      textTheme: base.textTheme.apply(
+        fontFamily: family,
+        fontFamilyFallback: fallback,
+      ),
+      primaryTextTheme: base.primaryTextTheme.apply(
+        fontFamily: family,
+        fontFamilyFallback: fallback,
+      ),
     );
   }
 }

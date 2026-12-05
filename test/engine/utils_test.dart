@@ -65,8 +65,14 @@ void main() {
     test('falls back to MIME type', () {
       expect(categoryFor('download', mime: 'video/mp4'), FileCategory.video);
       expect(categoryFor('download', mime: 'audio/mpeg'), FileCategory.audio);
-      expect(categoryFor('download', mime: 'application/zip'), FileCategory.archive);
-      expect(categoryFor('download', mime: 'application/octet-stream'), FileCategory.other);
+      expect(
+        categoryFor('download', mime: 'application/zip'),
+        FileCategory.archive,
+      );
+      expect(
+        categoryFor('download', mime: 'application/octet-stream'),
+        FileCategory.other,
+      );
     });
   });
 
@@ -77,10 +83,22 @@ void main() {
     });
 
     test('rejects invalid input', () {
-      for (final bad in ['', 'not a url', 'example.com/file', 'file:///etc/passwd', 'javascript:alert(1)']) {
+      for (final bad in [
+        '',
+        'not a url',
+        'example.com/file',
+        'file:///etc/passwd',
+        'javascript:alert(1)',
+      ]) {
         expect(
           () => parseDownloadUri(bad),
-          throwsA(isA<DownloadFailure>().having((f) => f.code, 'code', DownloadErrorCode.invalidUrl)),
+          throwsA(
+            isA<DownloadFailure>().having(
+              (f) => f.code,
+              'code',
+              DownloadErrorCode.invalidUrl,
+            ),
+          ),
           reason: bad,
         );
       }
@@ -89,13 +107,23 @@ void main() {
     test('reports ftp/sftp as unsupported, not invalid', () {
       expect(
         () => parseDownloadUri('ftp://example.com/a.zip'),
-        throwsA(isA<DownloadFailure>()
-            .having((f) => f.code, 'code', DownloadErrorCode.unsupportedScheme)),
+        throwsA(
+          isA<DownloadFailure>().having(
+            (f) => f.code,
+            'code',
+            DownloadErrorCode.unsupportedScheme,
+          ),
+        ),
       );
       expect(
         () => parseDownloadUri('sftp://example.com/a.zip'),
-        throwsA(isA<DownloadFailure>()
-            .having((f) => f.code, 'code', DownloadErrorCode.unsupportedScheme)),
+        throwsA(
+          isA<DownloadFailure>().having(
+            (f) => f.code,
+            'code',
+            DownloadErrorCode.unsupportedScheme,
+          ),
+        ),
       );
     });
 
@@ -107,10 +135,18 @@ void main() {
     });
 
     test('parseContentDisposition handles plain and RFC 5987 forms', () {
-      expect(parseContentDisposition('attachment; filename="report.pdf"'), 'report.pdf');
-      expect(parseContentDisposition('attachment; filename=report.pdf'), 'report.pdf');
       expect(
-        parseContentDisposition("attachment; filename*=UTF-8''na%C3%AFve%20file.txt"),
+        parseContentDisposition('attachment; filename="report.pdf"'),
+        'report.pdf',
+      );
+      expect(
+        parseContentDisposition('attachment; filename=report.pdf'),
+        'report.pdf',
+      );
+      expect(
+        parseContentDisposition(
+          "attachment; filename*=UTF-8''na%C3%AFve%20file.txt",
+        ),
         'naïve file.txt',
       );
       expect(parseContentDisposition(null), isNull);
@@ -157,7 +193,12 @@ void main() {
     });
 
     test('unknown length is a single open-ended segment', () {
-      final segs = planSegments(total: -1, ranges: false, connections: 4, minSegmentBytes: 1);
+      final segs = planSegments(
+        total: -1,
+        ranges: false,
+        connections: 4,
+        minSegmentBytes: 1,
+      );
       expect(segs.length, 1);
       expect(segs.single.end, -1);
     });
@@ -176,7 +217,10 @@ void main() {
       needsRestart: true,
       etag: '"x"',
       rangeSupported: true,
-      segments: [Segment(start: 0, end: 499, received: 400), Segment(start: 500, end: 999)],
+      segments: [
+        Segment(start: 0, end: 499, received: 400),
+        Segment(start: 500, end: 999),
+      ],
     );
     final copy = DownloadTask.fromJson(
       (jsonDecode(jsonEncode(t.toJson())) as Map).cast<String, dynamic>(),
@@ -204,9 +248,16 @@ void main() {
       '900150983cd24fb0d6963f7d28e17f72',
     );
     expect(
-      await verifyChecksum(f, ChecksumAlgorithm.md5, '900150983CD24FB0D6963F7D28E17F72'),
+      await verifyChecksum(
+        f,
+        ChecksumAlgorithm.md5,
+        '900150983CD24FB0D6963F7D28E17F72',
+      ),
       isTrue,
     );
-    expect(await verifyChecksum(f, ChecksumAlgorithm.sha256, 'deadbeef'), isFalse);
+    expect(
+      await verifyChecksum(f, ChecksumAlgorithm.sha256, 'deadbeef'),
+      isFalse,
+    );
   });
 }

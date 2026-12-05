@@ -33,7 +33,9 @@ class _NetworkSectionState extends State<NetworkSection> {
     final s = context.read<SettingsCubit>().state;
     _mode = s.proxyMode;
     _host = TextEditingController(text: s.proxyHost);
-    _port = TextEditingController(text: s.proxyPort == 0 ? '' : '${s.proxyPort}');
+    _port = TextEditingController(
+      text: s.proxyPort == 0 ? '' : '${s.proxyPort}',
+    );
     _user = TextEditingController(text: s.proxyUsername);
     _pass = TextEditingController(text: s.proxyPassword);
   }
@@ -80,10 +82,10 @@ class _NetworkSectionState extends State<NetworkSection> {
   }
 
   String _modeLabel(AppLocalizations l, ProxyMode m) => switch (m) {
-        ProxyMode.system => l.proxySystem,
-        ProxyMode.none => l.proxyNone,
-        ProxyMode.manual => l.proxyManual,
-      };
+    ProxyMode.system => l.proxySystem,
+    ProxyMode.none => l.proxyNone,
+    ProxyMode.manual => l.proxyManual,
+  };
 
   @override
   Widget build(BuildContext context) {
@@ -96,7 +98,10 @@ class _NetworkSectionState extends State<NetworkSection> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(l.settingsNetwork, style: Theme.of(context).textTheme.titleMedium),
+            Text(
+              l.settingsNetwork,
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
             const SizedBox(height: 8),
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
@@ -107,7 +112,10 @@ class _NetworkSectionState extends State<NetworkSection> {
             ),
             const Divider(),
             const SizedBox(height: 8),
-            Text(l.settingsProxy, style: Theme.of(context).textTheme.labelLarge),
+            Text(
+              l.settingsProxy,
+              style: Theme.of(context).textTheme.labelLarge,
+            ),
             const SizedBox(height: 8),
             DropdownButtonFormField<ProxyMode>(
               value: _mode,
@@ -123,44 +131,51 @@ class _NetworkSectionState extends State<NetworkSection> {
             ),
             if (_mode == ProxyMode.manual) ...[
               const SizedBox(height: 12),
-              Row(children: [
-                Expanded(
-                  flex: 3,
-                  child: TextField(
-                    controller: _host,
-                    keyboardType: TextInputType.url,
-                    decoration: InputDecoration(labelText: l.proxyHost),
+              Row(
+                children: [
+                  Expanded(
+                    flex: 3,
+                    child: TextField(
+                      controller: _host,
+                      keyboardType: TextInputType.url,
+                      decoration: InputDecoration(labelText: l.proxyHost),
+                    ),
                   ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  flex: 1,
-                  child: TextField(
-                    controller: _port,
-                    keyboardType: TextInputType.number,
-                    decoration: InputDecoration(labelText: l.proxyPort),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    flex: 1,
+                    child: TextField(
+                      controller: _port,
+                      keyboardType: TextInputType.number,
+                      decoration: InputDecoration(labelText: l.proxyPort),
+                    ),
                   ),
-                ),
-              ]),
+                ],
+              ),
               const SizedBox(height: 12),
-              Row(children: [
-                Expanded(
-                  child: TextField(
-                    controller: _user,
-                    decoration: InputDecoration(labelText: l.proxyUser),
+              Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: _user,
+                      decoration: InputDecoration(labelText: l.proxyUser),
+                    ),
                   ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: TextField(
-                    controller: _pass,
-                    obscureText: true,
-                    decoration: InputDecoration(labelText: l.proxyPass),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: TextField(
+                      controller: _pass,
+                      obscureText: true,
+                      decoration: InputDecoration(labelText: l.proxyPass),
+                    ),
                   ),
-                ),
-              ]),
+                ],
+              ),
               const SizedBox(height: 8),
-              Text(l.proxyHttpOnly, style: Theme.of(context).textTheme.bodySmall),
+              Text(
+                l.proxyHttpOnly,
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
             ],
             if (_invalid)
               Padding(
@@ -168,15 +183,21 @@ class _NetworkSectionState extends State<NetworkSection> {
                 child: Text(l.errProxy, style: TextStyle(color: z.error)),
               ),
             const SizedBox(height: 12),
-            Row(children: [
-              FilledButton(onPressed: _save, child: Text(l.actionSave)),
-              if (_saved) ...[
-                const SizedBox(width: 12),
-                Icon(Icons.check_circle_outline_rounded, color: z.success, size: 18),
-                const SizedBox(width: 4),
-                Text(l.settingsSaved),
+            Row(
+              children: [
+                FilledButton(onPressed: _save, child: Text(l.actionSave)),
+                if (_saved) ...[
+                  const SizedBox(width: 12),
+                  Icon(
+                    Icons.check_circle_outline_rounded,
+                    color: z.success,
+                    size: 18,
+                  ),
+                  const SizedBox(width: 4),
+                  Text(l.settingsSaved),
+                ],
               ],
-            ]),
+            ),
           ],
         ),
       ),
@@ -188,7 +209,11 @@ class _NetworkSectionState extends State<NetworkSection> {
 class ScheduleSection extends StatelessWidget {
   const ScheduleSection({super.key});
 
-  Future<void> _pick(BuildContext context, SettingsState s, {required bool start}) async {
+  Future<void> _pick(
+    BuildContext context,
+    SettingsState s, {
+    required bool start,
+  }) async {
     final cubit = context.read<SettingsCubit>();
     final minute = start ? s.scheduleStartMinute : s.scheduleEndMinute;
     final t = await showTimePicker(
@@ -219,7 +244,10 @@ class ScheduleSection extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(l.settingsSchedule, style: Theme.of(context).textTheme.titleMedium),
+            Text(
+              l.settingsSchedule,
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
             const SizedBox(height: 8),
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
@@ -229,23 +257,29 @@ class ScheduleSection extends StatelessWidget {
               onChanged: (v) => cubit.setSchedule(enabled: v),
             ),
             if (s.scheduleEnabled)
-              Row(children: [
-                Expanded(
-                  child: OutlinedButton.icon(
-                    icon: const Icon(Icons.schedule_rounded),
-                    label: Text('${l.scheduleFrom} ${fmt(s.scheduleStartMinute)}'),
-                    onPressed: () => _pick(context, s, start: true),
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      icon: const Icon(Icons.schedule_rounded),
+                      label: Text(
+                        '${l.scheduleFrom} ${fmt(s.scheduleStartMinute)}',
+                      ),
+                      onPressed: () => _pick(context, s, start: true),
+                    ),
                   ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: OutlinedButton.icon(
-                    icon: const Icon(Icons.schedule_rounded),
-                    label: Text('${l.scheduleTo} ${fmt(s.scheduleEndMinute)}'),
-                    onPressed: () => _pick(context, s, start: false),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      icon: const Icon(Icons.schedule_rounded),
+                      label: Text(
+                        '${l.scheduleTo} ${fmt(s.scheduleEndMinute)}',
+                      ),
+                      onPressed: () => _pick(context, s, start: false),
+                    ),
                   ),
-                ),
-              ]),
+                ],
+              ),
           ],
         ),
       ),
@@ -263,7 +297,8 @@ class FilterBypassSection extends StatelessWidget {
     final l = AppLocalizations.of(context);
     final cubit = context.read<SettingsCubit>();
     return BlocBuilder<SettingsCubit, SettingsState>(
-      buildWhen: (a, b) => a.filterBypass != b.filterBypass || a.proxyMode != b.proxyMode,
+      buildWhen: (a, b) =>
+          a.filterBypass != b.filterBypass || a.proxyMode != b.proxyMode,
       builder: (context, s) => ZapCard(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -273,9 +308,14 @@ class FilterBypassSection extends StatelessWidget {
               title: Text(l.filterBypassTitle),
               subtitle: Text(l.filterBypassDesc),
               value: s.filterBypass,
-              onChanged: s.proxyMode == ProxyMode.manual ? null : cubit.setFilterBypass,
+              onChanged: s.proxyMode == ProxyMode.manual
+                  ? null
+                  : cubit.setFilterBypass,
             ),
-            Text(l.filterBypassNote, style: Theme.of(context).textTheme.bodySmall),
+            Text(
+              l.filterBypassNote,
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
           ],
         ),
       ),
@@ -293,12 +333,16 @@ class BackgroundSection extends StatelessWidget {
     final cubit = context.read<SettingsCubit>();
     return BlocBuilder<SettingsCubit, SettingsState>(
       buildWhen: (a, b) =>
-          a.notificationsEnabled != b.notificationsEnabled || a.closeToTray != b.closeToTray,
+          a.notificationsEnabled != b.notificationsEnabled ||
+          a.closeToTray != b.closeToTray,
       builder: (context, s) => ZapCard(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(l.settingsBackground, style: Theme.of(context).textTheme.titleMedium),
+            Text(
+              l.settingsBackground,
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
             const SizedBox(height: 8),
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
@@ -319,8 +363,8 @@ class BackgroundSection extends StatelessWidget {
               Platform.isAndroid
                   ? l.backgroundNoteAndroid
                   : Platform.isIOS
-                      ? l.backgroundNoteIos
-                      : l.backgroundNoteDesktop,
+                  ? l.backgroundNoteIos
+                  : l.backgroundNoteDesktop,
               style: Theme.of(context).textTheme.bodySmall,
             ),
           ],

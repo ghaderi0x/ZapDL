@@ -7,18 +7,18 @@ import '../../l10n/gen/app_localizations.dart';
 import 'settings_cubit.dart';
 
 String _themeName(AppLocalizations l, String id) => switch (id) {
-      'forest' => l.themeForest,
-      'sunset' => l.themeSunset,
-      'ocean' => l.themeOcean,
-      _ => l.themeGlacier,
-    };
+  'forest' => l.themeForest,
+  'sunset' => l.themeSunset,
+  'ocean' => l.themeOcean,
+  _ => l.themeGlacier,
+};
 
 String _themeDesc(AppLocalizations l, String id) => switch (id) {
-      'forest' => l.themeForestDesc,
-      'sunset' => l.themeSunsetDesc,
-      'ocean' => l.themeOceanDesc,
-      _ => l.themeGlacierDesc,
-    };
+  'forest' => l.themeForestDesc,
+  'sunset' => l.themeSunsetDesc,
+  'ocean' => l.themeOceanDesc,
+  _ => l.themeGlacierDesc,
+};
 
 /// Four theme cards with a small preview each, plus an Auto / Light / Dark
 /// switch. Changes apply instantly (the whole app re-themes as you tap).
@@ -36,29 +36,34 @@ class ThemePicker extends StatelessWidget {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            LayoutBuilder(builder: (context, box) {
-              const gap = 14.0;
-              final w = (box.maxWidth - gap) / 2;
-              return Wrap(
-                spacing: gap,
-                runSpacing: gap,
-                children: [
-                  for (final p in AccentPalette.themes)
-                    SizedBox(
-                      width: w,
-                      child: _ThemeCard(
-                        palette: p,
-                        selected: s.palette.id == p.id,
-                        title: _themeName(l, p.id),
-                        subtitle: _themeDesc(l, p.id),
-                        onTap: () => cubit.setPalette(p),
+            LayoutBuilder(
+              builder: (context, box) {
+                const gap = 14.0;
+                final w = (box.maxWidth - gap) / 2;
+                return Wrap(
+                  spacing: gap,
+                  runSpacing: gap,
+                  children: [
+                    for (final p in AccentPalette.themes)
+                      SizedBox(
+                        width: w,
+                        child: _ThemeCard(
+                          palette: p,
+                          selected: s.palette.id == p.id,
+                          title: _themeName(l, p.id),
+                          subtitle: _themeDesc(l, p.id),
+                          onTap: () => cubit.setPalette(p),
+                        ),
                       ),
-                    ),
-                ],
-              );
-            }),
+                  ],
+                );
+              },
+            ),
             const SizedBox(height: 20),
-            Text(l.themeModeLabel, style: Theme.of(context).textTheme.labelLarge),
+            Text(
+              l.themeModeLabel,
+              style: Theme.of(context).textTheme.labelLarge,
+            ),
             const SizedBox(height: 8),
             _ModeSwitch(
               mode: s.themeMode,
@@ -124,11 +129,13 @@ class _ModeSwitch extends StatelessWidget {
         color: z.surfaceRaised,
         borderRadius: BorderRadius.circular(40),
       ),
-      child: Row(children: [
-        seg(ThemeMode.system, labels.$1),
-        seg(ThemeMode.light, labels.$2),
-        seg(ThemeMode.dark, labels.$3),
-      ]),
+      child: Row(
+        children: [
+          seg(ThemeMode.system, labels.$1),
+          seg(ThemeMode.light, labels.$2),
+          seg(ThemeMode.dark, labels.$3),
+        ],
+      ),
     );
   }
 }
@@ -153,7 +160,10 @@ class _ThemeCard extends StatelessWidget {
     final z = context.zap;
     final accent = palette.primary;
     final tint = palette.tint ?? accent;
-    final top = Color.alphaBlend(tint.withValues(alpha: 0.55), const Color(0xFF0A0B0D));
+    final top = Color.alphaBlend(
+      tint.withValues(alpha: 0.55),
+      const Color(0xFF0A0B0D),
+    );
     const pill = Color(0xFF2A2C30);
 
     final preview = Container(
@@ -194,20 +204,22 @@ class _ThemeCard extends StatelessWidget {
           ),
           Align(
             alignment: Alignment.bottomCenter,
-            child: Row(children: [
-              for (var i = 0; i < 3; i++) ...[
-                if (i > 0) const SizedBox(width: 6),
-                Expanded(
-                  child: Container(
-                    height: 22,
-                    decoration: BoxDecoration(
-                      color: pill,
-                      borderRadius: BorderRadius.circular(12),
+            child: Row(
+              children: [
+                for (var i = 0; i < 3; i++) ...[
+                  if (i > 0) const SizedBox(width: 6),
+                  Expanded(
+                    child: Container(
+                      height: 22,
+                      decoration: BoxDecoration(
+                        color: pill,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
                     ),
                   ),
-                ),
+                ],
               ],
-            ]),
+            ),
           ),
           PositionedDirectional(
             top: 6,
@@ -221,7 +233,11 @@ class _ThemeCard extends StatelessWidget {
                 border: Border.all(color: Colors.black.withValues(alpha: 0.6)),
               ),
               child: selected
-                  ? const Icon(Icons.check_rounded, size: 18, color: Colors.black)
+                  ? const Icon(
+                      Icons.check_rounded,
+                      size: 18,
+                      color: Colors.black,
+                    )
                   : null,
             ),
           ),
@@ -288,54 +304,66 @@ class ThemeChoosePage extends StatelessWidget {
     final l = AppLocalizations.of(context);
     final z = context.zap;
     return Scaffold(
-      body: Stack(children: [
-        Positioned.fill(
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: RadialGradient(
-                center: const Alignment(0, -1.1),
-                radius: 1.0,
-                colors: [z.glow, Colors.transparent],
+      body: Stack(
+        children: [
+          Positioned.fill(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: RadialGradient(
+                  center: const Alignment(0, -1.1),
+                  radius: 1.0,
+                  colors: [z.glow, Colors.transparent],
+                ),
               ),
             ),
           ),
-        ),
-        SafeArea(
-          child: Column(children: [
-            Expanded(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(24, 32, 24, 16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(l.themeChooseTitle,
-                        style: Theme.of(context)
-                            .textTheme
-                            .headlineMedium
-                            ?.copyWith(fontSize: 32)),
-                    const SizedBox(height: 8),
-                    Text(l.themeChooseSubtitle,
-                        style: Theme.of(context).textTheme.bodyLarge?.copyWith(color: z.textMuted)),
-                    const SizedBox(height: 28),
-                    const ThemePicker(),
-                  ],
+          SafeArea(
+            child: Column(
+              children: [
+                Expanded(
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.fromLTRB(24, 32, 24, 16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          l.themeChooseTitle,
+                          style: Theme.of(context).textTheme.headlineMedium
+                              ?.copyWith(fontSize: 32),
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          l.themeChooseSubtitle,
+                          style: Theme.of(context).textTheme.bodyLarge
+                              ?.copyWith(color: z.textMuted),
+                        ),
+                        const SizedBox(height: 28),
+                        const ThemePicker(),
+                      ],
+                    ),
+                  ),
                 ),
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
-              child: SizedBox(
-                width: double.infinity,
-                child: FilledButton(
-                  style: FilledButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 20)),
-                  onPressed: onConfirm,
-                  child: Text(l.actionConfirm, style: const TextStyle(fontSize: 18)),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
+                  child: SizedBox(
+                    width: double.infinity,
+                    child: FilledButton(
+                      style: FilledButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(vertical: 20),
+                      ),
+                      onPressed: onConfirm,
+                      child: Text(
+                        l.actionConfirm,
+                        style: const TextStyle(fontSize: 18),
+                      ),
+                    ),
+                  ),
                 ),
-              ),
+              ],
             ),
-          ]),
-        ),
-      ]),
+          ),
+        ],
+      ),
     );
   }
 }

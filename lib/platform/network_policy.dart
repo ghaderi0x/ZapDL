@@ -13,7 +13,8 @@ bool transfersAllowed(Set<ConnectionKind> kinds, {required bool wifiOnly}) {
   final real = kinds.where((k) => k != ConnectionKind.none).toSet();
   if (real.isEmpty) return false;
   if (!wifiOnly) return true;
-  return real.contains(ConnectionKind.wifi) || real.contains(ConnectionKind.ethernet);
+  return real.contains(ConnectionKind.wifi) ||
+      real.contains(ConnectionKind.ethernet);
 }
 
 /// True when the device is online only through mobile data.
@@ -35,15 +36,15 @@ class ConnectivityNetworkSource implements NetworkSource {
   final Connectivity _c;
 
   static Set<ConnectionKind> _map(List<ConnectivityResult> r) => {
-        for (final x in r)
-          switch (x) {
-            ConnectivityResult.wifi => ConnectionKind.wifi,
-            ConnectivityResult.ethernet => ConnectionKind.ethernet,
-            ConnectivityResult.mobile => ConnectionKind.mobile,
-            ConnectivityResult.none => ConnectionKind.none,
-            _ => ConnectionKind.other,
-          },
-      };
+    for (final x in r)
+      switch (x) {
+        ConnectivityResult.wifi => ConnectionKind.wifi,
+        ConnectivityResult.ethernet => ConnectionKind.ethernet,
+        ConnectivityResult.mobile => ConnectionKind.mobile,
+        ConnectivityResult.none => ConnectionKind.none,
+        _ => ConnectionKind.other,
+      },
+  };
 
   @override
   Future<Set<ConnectionKind>> current() async {

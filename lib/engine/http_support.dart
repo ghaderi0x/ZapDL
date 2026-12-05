@@ -1,12 +1,13 @@
 import 'dart:convert';
 import 'dart:io';
 
+import '../core/app_info.dart';
 import 'errors.dart';
 import 'models.dart';
 import 'filter_bypass.dart';
 import 'system_proxy.dart';
 
-const defaultUserAgent = 'ZapDL/0.1';
+const defaultUserAgent = 'ZapDL/$appVersion';
 
 /// Where credentials (Cookie, Authorization, ...) live. They are never written
 /// to the downloads JSON. The app provides a secure-storage implementation.
@@ -21,7 +22,8 @@ class InMemorySecretStore implements SecretStore {
   final Map<String, Map<String, String>> _data = {};
 
   @override
-  Future<Map<String, String>> read(String id) async => Map.of(_data[id] ?? const {});
+  Future<Map<String, String>> read(String id) async =>
+      Map.of(_data[id] ?? const {});
 
   @override
   Future<void> write(String id, Map<String, String> secrets) async {
@@ -74,7 +76,8 @@ void validateHeaders(Map<String, String> headers) {
   }
 }
 
-bool isSecretHeader(String name) => _secretNames.contains(name.trim().toLowerCase());
+bool isSecretHeader(String name) =>
+    _secretNames.contains(name.trim().toLowerCase());
 
 /// Splits [all] into storable headers and credentials. Validates first.
 ({Map<String, String> plain, Map<String, String> secret}) splitHeaders(
@@ -96,7 +99,8 @@ bool isSecretHeader(String name) => _secretNames.contains(name.trim().toLowerCas
 ({String url, String? authorization}) extractUserInfo(String url) {
   final trimmed = url.trim();
   final uri = Uri.tryParse(trimmed);
-  if (uri == null || uri.userInfo.isEmpty) return (url: trimmed, authorization: null);
+  if (uri == null || uri.userInfo.isEmpty)
+    return (url: trimmed, authorization: null);
   final stripped = trimmed.replaceFirst(RegExp(r'//[^/?#@]*@'), '//');
   String info;
   try {
@@ -112,12 +116,19 @@ bool isSecretHeader(String name) => _secretNames.contains(name.trim().toLowerCas
 
 /// Creates an [HttpClient] using [proxy]. Manual proxies are HTTP proxies
 /// (HTTPS targets use CONNECT); SOCKS is not supported by dart:io.
+///
+/// With [rawBody] the body is handed over exactly as the server sent it. File
+/// transfers need this: a server that answers with `Content-Encoding: gzip`
+/// anyway would otherwise be decompressed behind our back and the byte counts
+/// would never match the Range arithmetic.
 HttpClient createHttpClient({
   required Duration connectTimeout,
   ProxyConfig proxy = const ProxyConfig(),
+  bool rawBody = false,
 }) {
   final client = HttpClient()
     ..connectionTimeout = connectTimeout
+    ..autoUncompress = !rawBody
     ..userAgent = defaultUserAgent;
   switch (proxy.mode) {
     case ProxyMode.system:
@@ -150,7 +161,8 @@ class OpenedResponse {
   final Uri uri;
 }
 
-bool _isRedirect(int s) => s == 301 || s == 302 || s == 303 || s == 307 || s == 308;
+bool _isRedirect(int s) =>
+    s == 301 || s == 302 || s == 303 || s == 307 || s == 308;
 
 bool _sameOrigin(Uri a, Uri b) =>
     a.scheme == b.scheme && a.host == b.host && a.port == b.port;
@@ -177,8 +189,11 @@ Future<OpenedResponse> openGet(
     if (sendSecrets) secrets.forEach(request.headers.set);
     if (range != null) request.headers.set(HttpHeaders.rangeHeader, range);
     final closing = request.close();
-    final response = await (timeout == null ? closing : closing.timeout(timeout));
-    if (!_isRedirect(response.statusCode)) return OpenedResponse(response, current);
+    final response = await (timeout == null
+        ? closing
+        : closing.timeout(timeout));
+    if (!_isRedirect(response.statusCode))
+      return OpenedResponse(response, current);
 
     final location = response.headers.value(HttpHeaders.locationHeader);
     await response.drain<void>();
@@ -190,5 +205,8 @@ Future<OpenedResponse> openGet(
     if (!_sameOrigin(current, next)) sendSecrets = false;
     current = next;
   }
-  throw const DownloadFailure(DownloadErrorCode.http, detail: 'too many redirects');
+  throw const DownloadFailure(
+    DownloadErrorCode.http,
+    detail: 'too many redirects',
+  );
 }

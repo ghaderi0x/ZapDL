@@ -21,7 +21,11 @@ import 'add_group.dart';
 import 'url_history.dart';
 
 class _RecentLinks extends StatelessWidget {
-  const _RecentLinks({required this.urls, required this.title, required this.onPick});
+  const _RecentLinks({
+    required this.urls,
+    required this.title,
+    required this.onPick,
+  });
 
   final List<String> urls;
   final String title;
@@ -69,12 +73,12 @@ Future<void> showAddDownload(BuildContext context, {String? initialUrl}) {
   final cubit = context.read<DownloadsCubit>();
   final settings = context.read<SettingsCubit>();
   Widget form() => MultiBlocProvider(
-        providers: [
-          BlocProvider.value(value: cubit),
-          BlocProvider.value(value: settings),
-        ],
-        child: AddDownloadForm(initialUrl: initialUrl),
-      );
+    providers: [
+      BlocProvider.value(value: cubit),
+      BlocProvider.value(value: settings),
+    ],
+    child: AddDownloadForm(initialUrl: initialUrl),
+  );
   if (wide) {
     return showDialog<void>(
       context: context,
@@ -122,6 +126,7 @@ class _AddDownloadFormState extends State<AddDownloadForm> {
   String? _mediaError;
   DateTime? _scheduledAt;
   bool _autoNext = false;
+  int _checkSeq = 0;
 
   @override
   void initState() {
@@ -167,6 +172,10 @@ class _AddDownloadFormState extends State<AddDownloadForm> {
   Future<void> _check() async {
     final url = _urlController.text.trim();
     if (url.isEmpty) return;
+    // A slow lookup for an earlier link must never overwrite the result of a
+    // newer one, so every call gets a number and stale answers are dropped.
+    final seq = ++_checkSeq;
+    bool stale() => !mounted || seq != _checkSeq;
     setState(() {
       _phase = _Phase.loading;
       _failure = null;
@@ -182,7 +191,7 @@ class _AddDownloadFormState extends State<AddDownloadForm> {
     if (uri != null && uri.hasScheme && MediaResolver.looksLikePage(uri)) {
       try {
         final info = await cubit.resolveMedia(url);
-        if (!mounted) return;
+        if (stale()) return;
         final f = info.recommended!;
         setState(() {
           _media = info;
@@ -192,7 +201,7 @@ class _AddDownloadFormState extends State<AddDownloadForm> {
         });
         return;
       } on MediaException catch (e) {
-        if (!mounted) return;
+        if (stale()) return;
         if (MediaResolver.isKnownPlatform(uri)) {
           setState(() {
             _mediaError = mediaErrorText(AppLocalizations.of(context), e);
@@ -202,10 +211,12 @@ class _AddDownloadFormState extends State<AddDownloadForm> {
         }
         // Not a media page: it may still be a direct file without an extension.
       } catch (_) {
-        if (!mounted) return;
+        if (stale()) return;
         setState(() {
           _mediaError = mediaErrorText(
-              AppLocalizations.of(context), const MediaException('network'));
+            AppLocalizations.of(context),
+            const MediaException('network'),
+          );
           _phase = _Phase.error;
         });
         return;
@@ -213,15 +224,19 @@ class _AddDownloadFormState extends State<AddDownloadForm> {
     }
 
     try {
-      final result = await cubit.probe(url, headers: _extraHeaders, cookies: _cookieText);
-      if (!mounted) return;
+      final result = await cubit.probe(
+        url,
+        headers: _extraHeaders,
+        cookies: _cookieText,
+      );
+      if (stale()) return;
       setState(() {
         _probe = result;
         _nameController.text = result.fileName;
         _phase = _Phase.ready;
       });
     } catch (e) {
-      if (!mounted) return;
+      if (stale()) return;
       setState(() {
         _failure = DownloadFailure.from(e);
         _phase = _Phase.error;
@@ -240,11 +255,20 @@ class _AddDownloadFormState extends State<AddDownloadForm> {
     if (date == null || !mounted) return;
     final time = await showTimePicker(
       context: context,
-      initialTime: TimeOfDay.fromDateTime(_scheduledAt ?? now.add(const Duration(hours: 1))),
+      initialTime: TimeOfDay.fromDateTime(
+        _scheduledAt ?? now.add(const Duration(hours: 1)),
+      ),
     );
     if (time == null || !mounted) return;
-    setState(() => _scheduledAt =
-        DateTime(date.year, date.month, date.day, time.hour, time.minute));
+    setState(
+      () => _scheduledAt = DateTime(
+        date.year,
+        date.month,
+        date.day,
+        time.hour,
+        time.minute,
+      ),
+    );
   }
 
   Future<void> _pickFolder() async {
@@ -255,7 +279,8 @@ class _AddDownloadFormState extends State<AddDownloadForm> {
   Future<void> _add() async {
     final media = _media;
     final format = _format;
-    if ((_probe == null && (media == null || format == null)) || _dir == null) return;
+    if ((_probe == null && (media == null || format == null)) || _dir == null)
+      return;
     final downloads = context.read<DownloadsCubit>();
     final history = context.read<UrlHistory>();
     final navigator = Navigator.of(context);
@@ -292,7 +317,9 @@ class _AddDownloadFormState extends State<AddDownloadForm> {
       if (!mounted) return;
       setState(() => _adding = false);
       final f = DownloadFailure.from(e);
-      messenger.showSnackBar(SnackBar(content: Text(errorText(l, f.code, f.detail))));
+      messenger.showSnackBar(
+        SnackBar(content: Text(errorText(l, f.code, f.detail))),
+      );
     }
   }
 
@@ -301,18 +328,20 @@ class _AddDownloadFormState extends State<AddDownloadForm> {
     _check();
   }
 
-  Widget _destinationRow(AppLocalizations l) => Row(children: [
-        Expanded(
-          child: Text(
-            '${l.addSaveTo}: $_dir',
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: Theme.of(context).textTheme.bodySmall,
-          ),
+  Widget _destinationRow(AppLocalizations l) => Row(
+    children: [
+      Expanded(
+        child: Text(
+          '${l.addSaveTo}: $_dir',
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          style: Theme.of(context).textTheme.bodySmall,
         ),
-        if (isDesktopPlatform)
-          TextButton(onPressed: _pickFolder, child: Text(l.actionChange)),
-      ]);
+      ),
+      if (isDesktopPlatform)
+        TextButton(onPressed: _pickFolder, child: Text(l.actionChange)),
+    ],
+  );
 
   /// Optional request settings: referer, cookies and a delayed start.
   Widget _advanced(AppLocalizations l) {
@@ -322,7 +351,10 @@ class _AddDownloadFormState extends State<AddDownloadForm> {
       child: ExpansionTile(
         tilePadding: EdgeInsets.zero,
         childrenPadding: const EdgeInsets.only(bottom: 8),
-        title: Text(l.addAdvanced, style: Theme.of(context).textTheme.titleSmall),
+        title: Text(
+          l.addAdvanced,
+          style: Theme.of(context).textTheme.titleSmall,
+        ),
         children: [
           TextField(
             controller: _refererController,
@@ -340,25 +372,30 @@ class _AddDownloadFormState extends State<AddDownloadForm> {
             ),
           ),
           const SizedBox(height: 8),
-          Row(children: [
-            Icon(Icons.schedule_rounded,
-                size: 18, color: Theme.of(context).colorScheme.primary),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(
-                _scheduledAt == null
-                    ? l.addScheduleNow
-                    : l.addScheduleAt(formatDateTime(_scheduledAt!, locale)),
+          Row(
+            children: [
+              Icon(
+                Icons.schedule_rounded,
+                size: 18,
+                color: Theme.of(context).colorScheme.primary,
               ),
-            ),
-            if (_scheduledAt != null)
-              IconButton(
-                tooltip: l.addScheduleNow,
-                icon: const Icon(Icons.close_rounded),
-                onPressed: () => setState(() => _scheduledAt = null),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  _scheduledAt == null
+                      ? l.addScheduleNow
+                      : l.addScheduleAt(formatDateTime(_scheduledAt!, locale)),
+                ),
               ),
-            TextButton(onPressed: _pickSchedule, child: Text(l.addSchedule)),
-          ]),
+              if (_scheduledAt != null)
+                IconButton(
+                  tooltip: l.addScheduleNow,
+                  icon: const Icon(Icons.close_rounded),
+                  onPressed: () => setState(() => _scheduledAt = null),
+                ),
+              TextButton(onPressed: _pickSchedule, child: Text(l.addSchedule)),
+            ],
+          ),
         ],
       ),
     );
@@ -370,7 +407,8 @@ class _AddDownloadFormState extends State<AddDownloadForm> {
     final z = context.zap;
     final locale = Localizations.localeOf(context).toString();
     final cubit = context.read<DownloadsCubit>();
-    final duplicate = _phase == _Phase.ready && cubit.isDuplicate(_urlController.text);
+    final duplicate =
+        _phase == _Phase.ready && cubit.isDuplicate(_urlController.text);
 
     return SingleChildScrollView(
       padding: const EdgeInsets.all(20),
@@ -410,30 +448,43 @@ class _AddDownloadFormState extends State<AddDownloadForm> {
             const Center(
               child: Padding(
                 padding: EdgeInsets.all(12),
-                child: SizedBox(width: 24, height: 24, child: CircularProgressIndicator(strokeWidth: 2.5)),
+                child: SizedBox(
+                  width: 24,
+                  height: 24,
+                  child: CircularProgressIndicator(strokeWidth: 2.5),
+                ),
               ),
             ),
-          if (_phase == _Phase.error && (_failure != null || _mediaError != null))
+          if (_phase == _Phase.error &&
+              (_failure != null || _mediaError != null))
             ZapCard(
               color: z.error.withValues(alpha: 0.10),
               padding: const EdgeInsets.all(12),
-              child: Row(children: [
-                Icon(Icons.error_outline_rounded, color: z.error),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(_mediaError ??
-                      errorText(l, _failure!.code, _failure!.detail)),
-                ),
-              ]),
+              child: Row(
+                children: [
+                  Icon(Icons.error_outline_rounded, color: z.error),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      _mediaError ??
+                          errorText(l, _failure!.code, _failure!.detail),
+                    ),
+                  ),
+                ],
+              ),
             ),
           if (_phase == _Phase.ready && _media != null && _format != null) ...[
-            Text(_media!.title,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: Theme.of(context).textTheme.titleSmall),
+            Text(
+              _media!.title,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: Theme.of(context).textTheme.titleSmall,
+            ),
             const SizedBox(height: 4),
-            Text(l.addFromPage(_media!.platform),
-                style: Theme.of(context).textTheme.bodySmall),
+            Text(
+              l.addFromPage(_media!.platform),
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
             const SizedBox(height: 12),
             DropdownButtonFormField<MediaFormat>(
               value: _format,
@@ -462,14 +513,22 @@ class _AddDownloadFormState extends State<AddDownloadForm> {
             if (mediaNoteText(l, _format!.note) != null)
               Padding(
                 padding: const EdgeInsets.only(top: 6),
-                child: Row(children: [
-                  Icon(Icons.info_outline_rounded, size: 18, color: z.warning),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(mediaNoteText(l, _format!.note)!,
-                        style: Theme.of(context).textTheme.bodySmall),
-                  ),
-                ]),
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.info_outline_rounded,
+                      size: 18,
+                      color: z.warning,
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        mediaNoteText(l, _format!.note)!,
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                    ),
+                  ],
+                ),
               ),
             const SizedBox(height: 12),
             TextField(
@@ -487,40 +546,55 @@ class _AddDownloadFormState extends State<AddDownloadForm> {
               decoration: InputDecoration(labelText: l.addFileName),
             ),
             const SizedBox(height: 12),
-            Row(children: [
-              InfoChip(
-                icon: Icons.straighten_rounded,
-                label: '${l.addSize}: ${_probe!.totalBytes > 0 ? formatBytes(_probe!.totalBytes, locale) : l.addUnknownSize}',
-              ),
-            ]),
-            const SizedBox(height: 8),
-            Row(children: [
-              Icon(
-                _probe!.rangeSupported ? Icons.bolt_rounded : Icons.info_outline_rounded,
-                size: 18,
-                color: _probe!.rangeSupported ? z.success : z.warning,
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  _probe!.rangeSupported ? l.addResumeYes : l.addResumeNo,
-                  style: Theme.of(context).textTheme.bodySmall,
+            Row(
+              children: [
+                InfoChip(
+                  icon: Icons.straighten_rounded,
+                  label:
+                      '${l.addSize}: ${_probe!.totalBytes > 0 ? formatBytes(_probe!.totalBytes, locale) : l.addUnknownSize}',
                 ),
-              ),
-            ]),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                Icon(
+                  _probe!.rangeSupported
+                      ? Icons.bolt_rounded
+                      : Icons.info_outline_rounded,
+                  size: 18,
+                  color: _probe!.rangeSupported ? z.success : z.warning,
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    _probe!.rangeSupported ? l.addResumeYes : l.addResumeNo,
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                ),
+              ],
+            ),
             const SizedBox(height: 12),
             _destinationRow(l),
             if (duplicate)
               Padding(
                 padding: const EdgeInsets.only(top: 8),
-                child: Row(children: [
-                  Icon(Icons.warning_amber_rounded, size: 18, color: z.warning),
-                  const SizedBox(width: 8),
-                  Expanded(child: Text(l.addDuplicate)),
-                ]),
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.warning_amber_rounded,
+                      size: 18,
+                      color: z.warning,
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(child: Text(l.addDuplicate)),
+                  ],
+                ),
               ),
           ],
-          if (_phase == _Phase.ready && _media == null && looksLikePart(_urlController.text.trim()))
+          if (_phase == _Phase.ready &&
+              _media == null &&
+              looksLikePart(_urlController.text.trim()))
             Padding(
               padding: const EdgeInsets.only(top: 8),
               child: SwitchListTile(
@@ -531,7 +605,9 @@ class _AddDownloadFormState extends State<AddDownloadForm> {
                 subtitle: Text(l.addAutoNextSuggest),
               ),
             ),
-          if (_phase == _Phase.idle || _phase == _Phase.ready || _phase == _Phase.error)
+          if (_phase == _Phase.idle ||
+              _phase == _Phase.ready ||
+              _phase == _Phase.error)
             _advanced(l),
           const SizedBox(height: 20),
           Row(
@@ -541,7 +617,10 @@ class _AddDownloadFormState extends State<AddDownloadForm> {
                 onPressed: () {
                   final downloads = context.read<DownloadsCubit>();
                   final settings = context.read<SettingsCubit>();
-                  final root = Navigator.of(context, rootNavigator: true).context;
+                  final root = Navigator.of(
+                    context,
+                    rootNavigator: true,
+                  ).context;
                   Navigator.of(context).pop();
                   showAddGroup(root, downloads: downloads, settings: settings);
                 },

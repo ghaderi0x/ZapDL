@@ -37,7 +37,11 @@ ReleaseAsset? selectAsset(
   bool tagged(ReleaseAsset a, String token) =>
       a.name.toLowerCase().contains('-$token');
 
-  List<ReleaseAsset> pick(String os, List<String> exts, {bool archSpecific = true}) {
+  List<ReleaseAsset> pick(
+    String os,
+    List<String> exts, {
+    bool archSpecific = true,
+  }) {
     final out = <ReleaseAsset>[];
     for (final ext in exts) {
       for (final a in assets) {
@@ -53,7 +57,9 @@ ReleaseAsset? selectAsset(
     case UpdatePlatform.android:
       // Only the GitHub APK (`-android.apk`). The `-android-store.apk` build
       // is for app stores and has its updater disabled.
-      final r = assets.where((a) => a.name.toLowerCase().endsWith('-android.apk')).toList();
+      final r = assets
+          .where((a) => a.name.toLowerCase().endsWith('-android.apk'))
+          .toList();
       return r.isEmpty ? null : r.first;
     case UpdatePlatform.windows:
       final r = pick('windows', ['-setup.exe', '.zip']);
@@ -72,8 +78,9 @@ ReleaseAsset? selectAsset(
 /// Extracts the version from a release file name such as
 /// `ZapDL-1.2.0-windows-x64-setup.exe`; null if there is none.
 SemVer? versionFromFileName(String fileName) {
-  final m = RegExp(r'-(\d+\.\d+\.\d+(?:-[0-9A-Za-z.]+?)?)(?=-(?:android|windows|linux|macos|ios)|\.(?:apk|exe|zip|dmg|gz|tar)\b)')
-      .firstMatch(fileName);
+  final m = RegExp(
+    r'-(\d+\.\d+\.\d+(?:-[0-9A-Za-z.]+?)?)(?=-(?:android|windows|linux|macos|ios)|\.(?:apk|exe|zip|dmg|gz|tar)\b)',
+  ).firstMatch(fileName);
   return m == null ? null : SemVer.tryParse(m.group(1)!);
 }
 

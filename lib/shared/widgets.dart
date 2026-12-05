@@ -108,7 +108,12 @@ class GradientProgressBar extends StatelessWidget {
 
 /// Small rounded pill (ref R3 chips).
 class InfoChip extends StatelessWidget {
-  const InfoChip({super.key, required this.label, this.icon, this.filled = false});
+  const InfoChip({
+    super.key,
+    required this.label,
+    this.icon,
+    this.filled = false,
+  });
 
   final String label;
   final IconData? icon;
@@ -119,7 +124,10 @@ class InfoChip extends StatelessWidget {
     final z = context.zap;
     final fg = filled ? z.onAccent : z.textMuted;
     return Container(
-      padding: const EdgeInsetsDirectional.symmetric(horizontal: 10, vertical: 4),
+      padding: const EdgeInsetsDirectional.symmetric(
+        horizontal: 10,
+        vertical: 4,
+      ),
       decoration: BoxDecoration(
         color: filled ? z.accent : Colors.transparent,
         borderRadius: BorderRadius.circular(999),
@@ -132,7 +140,10 @@ class InfoChip extends StatelessWidget {
             Icon(icon, size: 14, color: fg),
             const SizedBox(width: 4),
           ],
-          Text(label, style: Theme.of(context).textTheme.labelSmall?.copyWith(color: fg)),
+          Text(
+            label,
+            style: Theme.of(context).textTheme.labelSmall?.copyWith(color: fg),
+          ),
         ],
       ),
     );
@@ -163,14 +174,14 @@ class IconTile extends StatelessWidget {
 }
 
 IconData categoryIcon(FileCategory c) => switch (c) {
-      FileCategory.video => Icons.movie_outlined,
-      FileCategory.audio => Icons.music_note_outlined,
-      FileCategory.image => Icons.image_outlined,
-      FileCategory.document => Icons.description_outlined,
-      FileCategory.archive => Icons.folder_zip_outlined,
-      FileCategory.application => Icons.apps_outlined,
-      FileCategory.other => Icons.insert_drive_file_outlined,
-    };
+  FileCategory.video => Icons.movie_outlined,
+  FileCategory.audio => Icons.music_note_outlined,
+  FileCategory.image => Icons.image_outlined,
+  FileCategory.document => Icons.description_outlined,
+  FileCategory.archive => Icons.folder_zip_outlined,
+  FileCategory.application => Icons.apps_outlined,
+  FileCategory.other => Icons.insert_drive_file_outlined,
+};
 
 /// App mark: bolt in an accent gradient tile.
 class ZapLogo extends StatelessWidget {
@@ -191,7 +202,6 @@ class ZapLogo extends StatelessWidget {
   }
 }
 
-
 /// Small sun/moon button: flips between light and dark (an explicit choice,
 /// replacing "system"; Auto stays available in Settings).
 class ThemeToggleButton extends StatelessWidget {
@@ -204,8 +214,9 @@ class ThemeToggleButton extends StatelessWidget {
     return IconButton(
       tooltip: dark ? l.themeLight : l.themeDark,
       icon: Icon(dark ? Icons.light_mode_outlined : Icons.dark_mode_outlined),
-      onPressed: () =>
-          context.read<SettingsCubit>().setThemeMode(dark ? ThemeMode.light : ThemeMode.dark),
+      onPressed: () => context.read<SettingsCubit>().setThemeMode(
+        dark ? ThemeMode.light : ThemeMode.dark,
+      ),
     );
   }
 }

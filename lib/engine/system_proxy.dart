@@ -51,13 +51,15 @@ class SystemProxy {
       name,
     ]);
     if (r.exitCode != 0) return null;
-    final m = RegExp('$name\\s+REG_\\w+\\s+(.+)').firstMatch(r.stdout as String);
+    final m = RegExp('$name\\s+REG_\\w+\\s+(.+)')
+        .firstMatch(r.stdout as String);
     return m?.group(1)?.trim();
   }
 
   static ({String host, int port})? _windows() {
     final enabled = _regValue('ProxyEnable');
-    if (enabled == null || int.tryParse(enabled.replaceFirst('0x', ''), radix: 16) != 1) {
+    if (enabled == null ||
+        int.tryParse(enabled.replaceFirst('0x', ''), radix: 16) != 1) {
       return null;
     }
     final server = _regValue('ProxyServer');
@@ -72,7 +74,10 @@ class SystemProxy {
       final parts = <String, String>{};
       for (final seg in server.split(';')) {
         final i = seg.indexOf('=');
-        if (i > 0) parts[seg.substring(0, i).trim().toLowerCase()] = seg.substring(i + 1).trim();
+        if (i > 0)
+          parts[seg.substring(0, i).trim().toLowerCase()] = seg
+              .substring(i + 1)
+              .trim();
       }
       pick = parts['https'] ?? parts['http'];
     } else {
@@ -91,7 +96,8 @@ class SystemProxy {
     final r = Process.runSync('scutil', ['--proxy']);
     if (r.exitCode != 0) return null;
     final out = r.stdout as String;
-    String? v(String k) => RegExp('$k\\s*:\\s*(\\S+)').firstMatch(out)?.group(1);
+    String? v(String k) =>
+        RegExp('$k\\s*:\\s*(\\S+)').firstMatch(out)?.group(1);
     if (v('HTTPSEnable') == '1') {
       final port = int.tryParse(v('HTTPSPort') ?? '');
       final host = v('HTTPSProxy');

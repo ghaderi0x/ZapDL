@@ -73,12 +73,22 @@ class AppServices with WidgetsBindingObserver {
   Future<void> start() async {
     if (_started) return;
     _started = true;
-    await notifier.init(appName: texts().appName);
+    // The engine's network gate is closed until this method opens it, so
+    // nothing below may throw before _applyNetwork() runs.
+    try {
+      await notifier.init(appName: texts().appName);
+    } catch (_) {
+      // Notifications are optional; downloads must still start.
+    }
     for (final t in engine.snapshot) {
       _last[t.id] = t.status;
     }
     _wifiOnly = settings.state.wifiOnly;
-    _kinds = await network.current();
+    try {
+      _kinds = await network.current();
+    } catch (_) {
+      _kinds = {ConnectionKind.other};
+    }
     _applyNetwork();
 
     _netSub = network.changes.listen((k) {
@@ -129,7 +139,12 @@ class AppServices with WidgetsBindingObserver {
       _last[task.id] = task.status;
     }
     _last.removeWhere((id, _) => !tasks.any((x) => x.id == id));
-    _updateBackground(active, speed, t, total > 0 ? (got * 100 ~/ total).clamp(0, 100) : null);
+    _updateBackground(
+      active,
+      speed,
+      t,
+      total > 0 ? (got * 100 ~/ total).clamp(0, 100) : null,
+    );
   }
 
   void _notify(String id, String title, String body) {
@@ -137,7 +152,12 @@ class AppServices with WidgetsBindingObserver {
     notifier.show(id: id, title: title, body: body);
   }
 
-  void _updateBackground(int active, double speed, ServiceTexts t, int? progress) {
+  void _updateBackground(
+    int active,
+    double speed,
+    ServiceTexts t,
+    int? progress,
+  ) {
     if (active == 0) {
       if (_backgroundShown) {
         _backgroundShown = false;
@@ -146,7 +166,8 @@ class AppServices with WidgetsBindingObserver {
       return;
     }
     final now = DateTime.now();
-    if (_backgroundShown && now.difference(_lastBackgroundUpdate) < backgroundThrottle) {
+    if (_backgroundShown &&
+        now.difference(_lastBackgroundUpdate) < backgroundThrottle) {
       return;
     }
     _lastBackgroundUpdate = now;

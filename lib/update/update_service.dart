@@ -26,7 +26,8 @@ class UpdateException implements Exception {
   final String? detail;
 
   @override
-  String toString() => 'UpdateException($code${detail == null ? '' : ': $detail'})';
+  String toString() =>
+      'UpdateException($code${detail == null ? '' : ': $detail'})';
 }
 
 class CheckResult {
@@ -58,7 +59,13 @@ enum InstallOutcome {
 }
 
 abstract class UpdateInstaller {
-  Future<InstallOutcome> install(String path, UpdatePlatform platform);
+  /// [verified] is true only when the file's SHA-256 matched a published
+  /// value. Installers must not run an unverified file without the user.
+  Future<InstallOutcome> install(
+    String path,
+    UpdatePlatform platform, {
+    bool verified = true,
+  });
 }
 
 /// Checks GitHub Releases, downloads and verifies update files.
@@ -113,7 +120,10 @@ class UpdateService {
   /// Asks GitHub for the newest release. Uses the cached answer when it is
   /// fresh (unless [force]) and a conditional request otherwise, so a check
   /// that finds nothing new costs no rate limit.
-  Future<CheckResult> check({bool includePrereleases = false, bool force = false}) async {
+  Future<CheckResult> check({
+    bool includePrereleases = false,
+    bool force = false,
+  }) async {
     final cached = prefs.getString(_kBody);
     final cachedChannel = prefs.getBool(_kChannel) ?? false;
     final channelSame = cachedChannel == includePrereleases;
@@ -168,7 +178,9 @@ class UpdateService {
         await res.drain<void>();
         throw UpdateException('network', '${res.statusCode}');
       }
-      final body = await utf8.decodeStream(res.timeout(const Duration(seconds: 20)));
+      final body = await utf8.decodeStream(
+        res.timeout(const Duration(seconds: 20)),
+      );
       final newTag = res.headers.value(HttpHeaders.etagHeader);
       final result = _result(body, includePrereleases, now);
       await prefs.setString(_kBody, body);
@@ -193,7 +205,12 @@ class UpdateService {
     }
   }
 
-  CheckResult _result(String body, bool pre, DateTime at, {bool fromCache = false}) {
+  CheckResult _result(
+    String body,
+    bool pre,
+    DateTime at, {
+    bool fromCache = false,
+  }) {
     final release = ReleaseInfo.parse(body, includePrereleases: pre);
     if (release == null && body.trim().isNotEmpty) {
       // An empty/odd list is "no release"; unparsable JSON is an error.
@@ -222,11 +239,27 @@ class UpdateService {
     if (sums == null) return null;
     final url = r.assets.firstWhere((a) => a.name == sums).url;
     try {
-      final text = await fetchText(Uri.parse(url), proxy: proxy, maxBytes: 256 * 1024);
+      final text = await fetchText(
+        Uri.parse(url),
+        proxy: proxy,
+        maxBytes: 256 * 1024,
+      );
       return parseChecksumFile(text)[asset.name];
     } on MediaException {
       return null;
     }
+  }
+
+  /// With the real GitHub API, release files must come from this repository's
+  /// own release downloads, whatever the API answer says. (A custom [apiBase],
+  /// as in tests, is trusted as given.)
+  bool _trustedAssetUrl(String url) {
+    if (apiBase != 'https://api.github.com') return true;
+    final u = Uri.tryParse(url);
+    return u != null &&
+        u.scheme == 'https' &&
+        u.host == 'github.com' &&
+        u.path.startsWith('/$repo/releases/download/');
   }
 
   DownloadEngine? _engine;
@@ -240,6 +273,9 @@ class UpdateService {
     ReleaseAsset asset, {
     void Function(int received, int total, double speed)? onProgress,
   }) async {
+    if (!_trustedAssetUrl(asset.url)) {
+      throw const UpdateException('download', 'untrustedUrl');
+    }
     final expected = await expectedChecksum(release, asset);
     await Directory(updatesDir).create(recursive: true);
     final engine = _engine ??= DownloadEngine(
@@ -291,7 +327,8 @@ class UpdateService {
       final t = tasks.where((x) => x.id == id).firstOrNull;
       if (t == null) return;
       onProgress?.call(t.receivedBytes, t.totalBytes, t.speedBps);
-      if (t.status == DownloadStatus.completed && !done.isCompleted) done.complete(t);
+      if (t.status == DownloadStatus.completed && !done.isCompleted)
+        done.complete(t);
       if (t.status == DownloadStatus.failed && !done.isCompleted) {
         done.completeError(UpdateException('download', t.errorCode?.name));
       }
@@ -329,18 +366,22 @@ class UpdateService {
     if (!await side.exists()) return null;
     final text = await side.readAsString();
     final sums = parseChecksumFile(text);
-    final expected = sums[p.basename(file.path)] ??
-        RegExp(r'^[0-9a-fA-F]{64}').firstMatch(text.trim())?.group(0)?.toLowerCase();
+    final expected =
+        sums[p.basename(file.path)] ??
+        RegExp(r'^[0-9a-fA-F]{64}')
+            .firstMatch(text.trim())
+            ?.group(0)
+            ?.toLowerCase();
     if (expected == null) return null;
     return verifyChecksum(file, ChecksumAlgorithm.sha256, expected);
   }
 
-  Future<InstallOutcome> install(File file) async {
+  Future<InstallOutcome> install(File file, {bool verified = true}) async {
     if (!isInstallableFile(file.path, platform)) {
       throw const UpdateException('unsupported');
     }
     try {
-      return await installer.install(file.path, platform);
+      return await installer.install(file.path, platform, verified: verified);
     } catch (e) {
       throw UpdateException('install', '$e');
     }

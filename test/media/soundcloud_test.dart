@@ -4,15 +4,21 @@ import 'package:zapdl/media/soundcloud.dart';
 
 void main() {
   test('finds script urls and the client id', () {
-    const html = '<script crossorigin src="https://a-v2.sndcdn.com/assets/0-abc.js"></script>'
+    const html =
+        '<script crossorigin src="https://a-v2.sndcdn.com/assets/0-abc.js"></script>'
         '<script src="https://example.com/x.js"></script>';
-    expect(soundCloudScriptUrls(html), ['https://a-v2.sndcdn.com/assets/0-abc.js']);
-    expect(soundCloudClientId('x,client_id:"AbCdEfGhIjKlMnOpQrStUvWxYz123456",y'),
-        'AbCdEfGhIjKlMnOpQrStUvWxYz123456');
+    expect(soundCloudScriptUrls(html), [
+      'https://a-v2.sndcdn.com/assets/0-abc.js',
+    ]);
+    expect(
+      soundCloudClientId('x,client_id:"AbCdEfGhIjKlMnOpQrStUvWxYz123456",y'),
+      'AbCdEfGhIjKlMnOpQrStUvWxYz123456',
+    );
     expect(soundCloudClientId('nothing'), isNull);
   });
 
-  const track = '{"kind":"track","title":"Song","duration":61000,"track_authorization":"tok",'
+  const track =
+      '{"kind":"track","title":"Song","duration":61000,"track_authorization":"tok",'
       '"artwork_url":"https://i1.sndcdn.com/a-large.jpg","user":{"username":"Band"},'
       '"media":{"transcodings":['
       '{"url":"https://api-v2.soundcloud.com/media/1/stream/hls","preset":"mp3_1_0",'
@@ -27,21 +33,46 @@ void main() {
     expect(t.duration, const Duration(seconds: 61));
     expect(t.transcodings, hasLength(1));
     expect(t.thumbnail, contains('t500x500'));
-    final info = soundCloudInfo(t, 'https://cf-media.sndcdn.com/x.mp3', 'p', 'audio/mpeg');
+    final info = soundCloudInfo(
+      t,
+      'https://cf-media.sndcdn.com/x.mp3',
+      'p',
+      'audio/mpeg',
+    );
     expect(info.formats.single.extension, 'mp3');
     expect(info.formats.single.isAudioOnly, isTrue);
   });
 
   test('non-track and empty results raise clear errors', () {
-    expect(() => parseSoundCloudTrack('{"kind":"playlist"}'),
-        throwsA(isA<MediaException>().having((e) => e.reason, 'reason', 'unsupported')));
-    expect(() => parseSoundCloudTrack('{"kind":"track","policy":"SNIP","media":{"transcodings":[]}}'),
-        throwsA(isA<MediaException>().having((e) => e.reason, 'reason', 'loginRequired')));
+    expect(
+      () => parseSoundCloudTrack('{"kind":"playlist"}'),
+      throwsA(
+        isA<MediaException>().having((e) => e.reason, 'reason', 'unsupported'),
+      ),
+    );
+    expect(
+      () => parseSoundCloudTrack(
+        '{"kind":"track","policy":"SNIP","media":{"transcodings":[]}}',
+      ),
+      throwsA(
+        isA<MediaException>().having(
+          (e) => e.reason,
+          'reason',
+          'loginRequired',
+        ),
+      ),
+    );
     expect(() => parseSoundCloudTrack('oops'), throwsA(isA<MediaException>()));
   });
 
   test('stream url parsing', () {
-    expect(parseSoundCloudStreamUrl('{"url":"https://x/y.mp3"}'), 'https://x/y.mp3');
-    expect(() => parseSoundCloudStreamUrl('{}'), throwsA(isA<MediaException>()));
+    expect(
+      parseSoundCloudStreamUrl('{"url":"https://x/y.mp3"}'),
+      'https://x/y.mp3',
+    );
+    expect(
+      () => parseSoundCloudStreamUrl('{}'),
+      throwsA(isA<MediaException>()),
+    );
   });
 }

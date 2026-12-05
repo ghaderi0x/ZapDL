@@ -11,23 +11,38 @@ import 'update_service.dart';
 ///
 /// - Android: opens the APK in the system package installer (the user taps
 ///   Install; the APK must be signed with the same key as the installed app).
-/// - Windows: runs the Inno Setup installer silently; it closes ZapDL,
-///   upgrades in place and restarts it. A .zip is only revealed.
+/// - Windows: runs the Inno Setup installer silently (only when its checksum
+///   was verified); it closes ZapDL, upgrades in place and restarts it.
+///   Unverified files and .zip files are only revealed.
 /// - macOS: opens the .dmg; the user drags ZapDL to Applications.
 /// - Linux: reveals the tar.gz in the file manager.
 class SystemInstaller implements UpdateInstaller {
   @override
-  Future<InstallOutcome> install(String path, UpdatePlatform platform) async {
+  Future<InstallOutcome> install(
+    String path,
+    UpdatePlatform platform, {
+    bool verified = true,
+  }) async {
     switch (platform) {
       case UpdatePlatform.android:
-        final r = await OpenFilex.open(path, type: 'application/vnd.android.package-archive');
+        final r = await OpenFilex.open(
+          path,
+          type: 'application/vnd.android.package-archive',
+        );
         if (r.type != ResultType.done) throw StateError(r.message);
         return InstallOutcome.openedForUser;
       case UpdatePlatform.windows:
-        if (path.toLowerCase().endsWith('.exe')) {
+        // An installer whose checksum could not be verified is never started
+        // silently: it is shown in Explorer and the user decides.
+        if (verified && path.toLowerCase().endsWith('.exe')) {
           await Process.start(
             path,
-            const ['/SILENT', '/SUPPRESSMSGBOXES', '/CLOSEAPPLICATIONS', '/RESTARTAPPLICATIONS'],
+            const [
+              '/SILENT',
+              '/SUPPRESSMSGBOXES',
+              '/CLOSEAPPLICATIONS',
+              '/RESTARTAPPLICATIONS',
+            ],
             mode: ProcessStartMode.detached,
             workingDirectory: p.dirname(path),
           );

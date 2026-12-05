@@ -38,7 +38,8 @@ class AdaptiveShell extends StatefulWidget {
   State<AdaptiveShell> createState() => _AdaptiveShellState();
 }
 
-class _AdaptiveShellState extends State<AdaptiveShell> with WidgetsBindingObserver {
+class _AdaptiveShellState extends State<AdaptiveShell>
+    with WidgetsBindingObserver {
   int _tab = 0;
   String? _lastOfferedUrl;
   bool _dragging = false;
@@ -74,11 +75,15 @@ class _AdaptiveShellState extends State<AdaptiveShell> with WidgetsBindingObserv
     final dir = context.read<SettingsCubit>().state.downloadDir;
     final messenger = ScaffoldMessenger.of(context);
     final r = await downloads.addMany(urls, dir);
-    messenger.showSnackBar(SnackBar(
-      content: Text(r.failed == 0
-          ? l.bulkAdded(r.added)
-          : '${l.bulkAdded(r.added)} · ${l.bulkFailed(r.failed)}'),
-    ));
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(
+          r.failed == 0
+              ? l.bulkAdded(r.added)
+              : '${l.bulkAdded(r.added)} · ${l.bulkFailed(r.failed)}',
+        ),
+      ),
+    );
   }
 
   Future<void> _onDrop(DropDoneDetails d) async {
@@ -210,19 +215,24 @@ class _AdaptiveShellState extends State<AdaptiveShell> with WidgetsBindingObserv
         onDragEntered: (_) => setState(() => _dragging = true),
         onDragExited: (_) => setState(() => _dragging = false),
         onDragDone: _onDrop,
-        child: Stack(children: [
-          Positioned.fill(child: shell),
-          if (_dragging)
-            Positioned.fill(
-              child: IgnorePointer(
-                child: Container(
-                  color: context.zap.accent.withValues(alpha: 0.15),
-                  alignment: Alignment.center,
-                  child: Text(l.dropHere, style: Theme.of(context).textTheme.titleLarge),
+        child: Stack(
+          children: [
+            Positioned.fill(child: shell),
+            if (_dragging)
+              Positioned.fill(
+                child: IgnorePointer(
+                  child: Container(
+                    color: context.zap.accent.withValues(alpha: 0.15),
+                    alignment: Alignment.center,
+                    child: Text(
+                      l.dropHere,
+                      style: Theme.of(context).textTheme.titleLarge,
+                    ),
+                  ),
                 ),
               ),
-            ),
-        ]),
+          ],
+        ),
       );
     }
     return shell;
@@ -241,57 +251,75 @@ class _Banners extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
     final z = context.zap;
-    Widget banner(IconData icon, Color color, String text, {VoidCallback? onTap, String? action}) =>
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-          child: ZapCard(
-            color: color.withValues(alpha: 0.12),
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-            child: Row(children: [
-              Icon(icon, size: 20, color: color),
-              const SizedBox(width: 10),
-              Expanded(child: Text(text, style: Theme.of(context).textTheme.bodyMedium)),
-              if (onTap != null && action != null)
-                TextButton(onPressed: onTap, child: Text(action)),
-            ]),
-          ),
-        );
+    Widget banner(
+      IconData icon,
+      Color color,
+      String text, {
+      VoidCallback? onTap,
+      String? action,
+    }) => Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+      child: ZapCard(
+        color: color.withValues(alpha: 0.12),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        child: Row(
+          children: [
+            Icon(icon, size: 20, color: color),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(text, style: Theme.of(context).textTheme.bodyMedium),
+            ),
+            if (onTap != null && action != null)
+              TextButton(onPressed: onTap, child: Text(action)),
+          ],
+        ),
+      ),
+    );
 
-    return Column(children: [
-      BlocBuilder<DownloadsCubit, DownloadsState>(
-        buildWhen: (a, b) => a.gate != b.gate || a.tasks.length != b.tasks.length,
-        builder: (context, s) {
-          final waiting = s.tasks.any((t) =>
-              t.status == DownloadStatus.queued || t.status == DownloadStatus.downloading);
-          if (s.gate == EngineGate.open || !waiting) return const SizedBox.shrink();
-          final text = switch (s.gate) {
-            EngineGate.network => l.gateNetwork,
-            EngineGate.schedule => l.gateSchedule,
-            EngineGate.suspended => l.gateSuspended,
-            EngineGate.open => '',
-          };
-          return banner(Icons.hourglass_top_rounded, z.warning, text);
-        },
-      ),
-      BlocBuilder<UpdateCubit, UpdateState>(
-        buildWhen: (a, b) => a.phase != b.phase || a.release?.tag != b.release?.tag,
-        builder: (context, u) {
-          final show = tab != 2 &&
-              u.release != null &&
-              (u.phase == UpdatePhase.available ||
-                  u.phase == UpdatePhase.downloading ||
-                  (u.phase == UpdatePhase.ready && u.localNote == null));
-          if (!show) return const SizedBox.shrink();
-          return banner(
-            Icons.system_update_alt_rounded,
-            z.accent,
-            l.updateAvailable(u.release!.version.toString()),
-            onTap: onOpenSettings,
-            action: l.updateView,
-          );
-        },
-      ),
-    ]);
+    return Column(
+      children: [
+        BlocBuilder<DownloadsCubit, DownloadsState>(
+          buildWhen: (a, b) =>
+              a.gate != b.gate || a.tasks.length != b.tasks.length,
+          builder: (context, s) {
+            final waiting = s.tasks.any(
+              (t) =>
+                  t.status == DownloadStatus.queued ||
+                  t.status == DownloadStatus.downloading,
+            );
+            if (s.gate == EngineGate.open || !waiting)
+              return const SizedBox.shrink();
+            final text = switch (s.gate) {
+              EngineGate.network => l.gateNetwork,
+              EngineGate.schedule => l.gateSchedule,
+              EngineGate.suspended => l.gateSuspended,
+              EngineGate.open => '',
+            };
+            return banner(Icons.hourglass_top_rounded, z.warning, text);
+          },
+        ),
+        BlocBuilder<UpdateCubit, UpdateState>(
+          buildWhen: (a, b) =>
+              a.phase != b.phase || a.release?.tag != b.release?.tag,
+          builder: (context, u) {
+            final show =
+                tab != 2 &&
+                u.release != null &&
+                (u.phase == UpdatePhase.available ||
+                    u.phase == UpdatePhase.downloading ||
+                    (u.phase == UpdatePhase.ready && u.localNote == null));
+            if (!show) return const SizedBox.shrink();
+            return banner(
+              Icons.system_update_alt_rounded,
+              z.accent,
+              l.updateAvailable(u.release!.version.toString()),
+              onTap: onOpenSettings,
+              action: l.updateView,
+            );
+          },
+        ),
+      ],
+    );
   }
 }
 
@@ -302,10 +330,10 @@ class _NavItem {
 }
 
 List<_NavItem> _navItems(AppLocalizations l) => [
-      _NavItem(Icons.download_rounded, l.navDownloads),
-      _NavItem(Icons.bar_chart_rounded, l.navStats),
-      _NavItem(Icons.settings_outlined, l.navSettings),
-    ];
+  _NavItem(Icons.download_rounded, l.navDownloads),
+  _NavItem(Icons.bar_chart_rounded, l.navStats),
+  _NavItem(Icons.settings_outlined, l.navSettings),
+];
 
 /// Floating rounded navigation bar with an accent "pill" for the active item.
 class _PillNav extends StatelessWidget {
@@ -346,8 +374,11 @@ class _PillNav extends StatelessWidget {
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(items[i].icon,
-                            color: i == index ? z.onAccent : z.textMuted, size: 22),
+                        Icon(
+                          items[i].icon,
+                          color: i == index ? z.onAccent : z.textMuted,
+                          size: 22,
+                        ),
                         const SizedBox(height: 2),
                         Text(
                           items[i].label,
@@ -372,7 +403,11 @@ class _PillNav extends StatelessWidget {
 }
 
 class _Sidebar extends StatelessWidget {
-  const _Sidebar({required this.compact, required this.tab, required this.onTab});
+  const _Sidebar({
+    required this.compact,
+    required this.tab,
+    required this.onTab,
+  });
 
   final bool compact;
   final int tab;
@@ -396,13 +431,17 @@ class _Sidebar extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.fromLTRB(4, 8, 4, 16),
                 child: Row(
-                  mainAxisAlignment:
-                      compact ? MainAxisAlignment.center : MainAxisAlignment.start,
+                  mainAxisAlignment: compact
+                      ? MainAxisAlignment.center
+                      : MainAxisAlignment.start,
                   children: [
                     const ZapLogo(size: 36),
                     if (!compact) ...[
                       const SizedBox(width: 10),
-                      Text(l.appName, style: Theme.of(context).textTheme.titleMedium),
+                      Text(
+                        l.appName,
+                        style: Theme.of(context).textTheme.titleMedium,
+                      ),
                     ],
                   ],
                 ),
@@ -422,7 +461,8 @@ class _Sidebar extends StatelessWidget {
                     icon: switch (f) {
                       StatusFilter.all => Icons.list_alt_rounded,
                       StatusFilter.active => Icons.downloading_rounded,
-                      StatusFilter.completed => Icons.check_circle_outline_rounded,
+                      StatusFilter.completed =>
+                        Icons.check_circle_outline_rounded,
                       StatusFilter.failed => Icons.error_outline_rounded,
                     },
                     label: switch (f) {
@@ -491,7 +531,9 @@ class _SidebarTile extends StatelessWidget {
         borderRadius: BorderRadius.circular(ZapRadii.input - 2),
       ),
       child: Row(
-        mainAxisAlignment: compact ? MainAxisAlignment.center : MainAxisAlignment.start,
+        mainAxisAlignment: compact
+            ? MainAxisAlignment.center
+            : MainAxisAlignment.start,
         children: [
           Icon(icon, size: 20, color: fg),
           if (!compact) ...[

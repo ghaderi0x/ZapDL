@@ -19,20 +19,24 @@ void main() {
                 'author': 'someone',
                 'secure_media': {
                   'reddit_video': {
-                    'fallback_url': 'https://v.redd.it/abc/DASH_720.mp4?source=fallback',
+                    'fallback_url':
+                        'https://v.redd.it/abc/DASH_720.mp4?source=fallback',
                     'height': 720,
                     'has_audio': true,
-                  }
-                }
-              }
-            }
-          ]
-        }
-      }
+                  },
+                },
+              },
+            },
+          ],
+        },
+      },
     ]);
 
     test('video post: video-only format is labeled honestly, audio offered separately', () {
-      final info = parseRedditJson(video, 'https://reddit.com/r/x/comments/1/a');
+      final info = parseRedditJson(
+        video,
+        'https://reddit.com/r/x/comments/1/a',
+      );
       expect(info.title, 'A clip');
       expect(info.formats.map((f) => f.id), ['video', 'audio']);
       expect(info.formats.first.url, 'https://v.redd.it/abc/DASH_720.mp4');
@@ -51,14 +55,18 @@ void main() {
                   'title': 'g',
                   'is_gallery': true,
                   'media_metadata': {
-                    'a': {'s': {'u': 'https://preview.redd.it/a.jpg?w=1&amp;s=2'}},
-                    'b': {'s': {'u': 'https://preview.redd.it/b.png'}},
-                  }
-                }
-              }
-            ]
-          }
-        }
+                    'a': {
+                      's': {'u': 'https://preview.redd.it/a.jpg?w=1&amp;s=2'},
+                    },
+                    'b': {
+                      's': {'u': 'https://preview.redd.it/b.png'},
+                    },
+                  },
+                },
+              },
+            ],
+          },
+        },
       ]);
       final info = parseRedditJson(body, 'https://reddit.com/x');
       expect(info.formats, hasLength(2));
@@ -72,15 +80,25 @@ void main() {
         {
           'data': {
             'children': [
-              {'data': {'title': 't'}}
-            ]
-          }
-        }
+              {
+                'data': {'title': 't'},
+              },
+            ],
+          },
+        },
       ]);
-      expect(() => parseRedditJson(text, 'u'),
-          throwsA(isA<MediaException>().having((e) => e.reason, 'reason', 'notFound')));
-      expect(() => parseRedditJson('<html>', 'u'),
-          throwsA(isA<MediaException>().having((e) => e.reason, 'reason', 'parse')));
+      expect(
+        () => parseRedditJson(text, 'u'),
+        throwsA(
+          isA<MediaException>().having((e) => e.reason, 'reason', 'notFound'),
+        ),
+      );
+      expect(
+        () => parseRedditJson('<html>', 'u'),
+        throwsA(
+          isA<MediaException>().having((e) => e.reason, 'reason', 'parse'),
+        ),
+      );
     });
   });
 
@@ -93,12 +111,18 @@ void main() {
     test('extracts video and photo', () {
       final info = parseTelegramEmbed(html, 'https://t.me/chan/5');
       expect(info.title, 'Hello world & co');
-      expect(info.formats.first.url, 'https://cdn4.cdn-telegram.org/file/abc.mp4?x=1&y=2');
+      expect(
+        info.formats.first.url,
+        'https://cdn4.cdn-telegram.org/file/abc.mp4?x=1&y=2',
+      );
       expect(info.formats.last.isImage, isTrue);
     });
 
     test('empty embed is not found', () {
-      expect(() => parseTelegramEmbed('<div></div>', 'u'), throwsA(isA<MediaException>()));
+      expect(
+        () => parseTelegramEmbed('<div></div>', 'u'),
+        throwsA(isA<MediaException>()),
+      );
     });
   });
 
@@ -121,16 +145,28 @@ void main() {
 
     test('image-only pages offer the image; empty pages are unsupported', () {
       final img = parseOpenGraph(
-          '<meta property="og:image" content="https://x.test/a.png">', 'https://x.test/p');
+        '<meta property="og:image" content="https://x.test/a.png">',
+        'https://x.test/p',
+      );
       expect(img.formats.single.isImage, isTrue);
-      expect(() => parseOpenGraph('<html></html>', 'https://x.test/p'),
-          throwsA(isA<MediaException>().having((e) => e.reason, 'reason', 'unsupported')));
+      expect(
+        () => parseOpenGraph('<html></html>', 'https://x.test/p'),
+        throwsA(
+          isA<MediaException>().having(
+            (e) => e.reason,
+            'reason',
+            'unsupported',
+          ),
+        ),
+      );
     });
 
     test('embedded player pages are not offered as files', () {
       expect(
         () => parseOpenGraph(
-            '<meta property="og:video" content="https://x.test/player.html">', 'https://x.test/'),
+          '<meta property="og:video" content="https://x.test/player.html">',
+          'https://x.test/',
+        ),
         throwsA(isA<MediaException>()),
       );
     });
@@ -143,11 +179,54 @@ void main() {
         'extractor_key': 'Vimeo',
         'duration': 61,
         'formats': [
-          {'format_id': 'hls', 'url': 'https://a/m.m3u8', 'protocol': 'm3u8_native', 'vcodec': 'avc1', 'acodec': 'mp4a'},
-          {'format_id': '360', 'url': 'https://a/360.mp4', 'protocol': 'https', 'vcodec': 'avc1', 'acodec': 'mp4a', 'height': 360, 'ext': 'mp4'},
-          {'format_id': '720', 'url': 'https://a/720.mp4', 'protocol': 'https', 'vcodec': 'avc1', 'acodec': 'mp4a', 'height': 720, 'ext': 'mp4', 'filesize': 1000, 'http_headers': {'Referer': 'https://a/', 'Accept-Encoding': 'gzip'}},
-          {'format_id': 'v1080', 'url': 'https://a/1080.mp4', 'protocol': 'https', 'vcodec': 'avc1', 'acodec': 'none', 'height': 1080, 'ext': 'mp4'},
-          {'format_id': 'aud', 'url': 'https://a/a.m4a', 'protocol': 'https', 'vcodec': 'none', 'acodec': 'mp4a', 'abr': 128.4, 'ext': 'm4a'},
+          {
+            'format_id': 'hls',
+            'url': 'https://a/m.m3u8',
+            'protocol': 'm3u8_native',
+            'vcodec': 'avc1',
+            'acodec': 'mp4a',
+          },
+          {
+            'format_id': '360',
+            'url': 'https://a/360.mp4',
+            'protocol': 'https',
+            'vcodec': 'avc1',
+            'acodec': 'mp4a',
+            'height': 360,
+            'ext': 'mp4',
+          },
+          {
+            'format_id': '720',
+            'url': 'https://a/720.mp4',
+            'protocol': 'https',
+            'vcodec': 'avc1',
+            'acodec': 'mp4a',
+            'height': 720,
+            'ext': 'mp4',
+            'filesize': 1000,
+            'http_headers': {
+              'Referer': 'https://a/',
+              'Accept-Encoding': 'gzip',
+            },
+          },
+          {
+            'format_id': 'v1080',
+            'url': 'https://a/1080.mp4',
+            'protocol': 'https',
+            'vcodec': 'avc1',
+            'acodec': 'none',
+            'height': 1080,
+            'ext': 'mp4',
+          },
+          {
+            'format_id': 'aud',
+            'url': 'https://a/a.m4a',
+            'protocol': 'https',
+            'vcodec': 'none',
+            'acodec': 'mp4a',
+            'abr': 128.4,
+            'ext': 'm4a',
+          },
         ],
       });
       final info = parseYtDlpJson(body, 'https://vimeo.com/1');
@@ -156,28 +235,58 @@ void main() {
       expect(info.formats.map((f) => f.id), ['720', '360', 'v1080', 'aud']);
       final best = info.formats.first;
       expect(best.sizeBytes, 1000);
-      expect(best.headers, {'Referer': 'https://a/'}, reason: 'engine controls Accept-Encoding');
+      expect(best.headers, {
+        'Referer': 'https://a/',
+      }, reason: 'engine controls Accept-Encoding');
       expect(info.recommended!.id, '720');
       expect(info.formats[2].note, 'videoOnlyNoSound');
     });
 
     test('no direct formats is an error', () {
-      expect(() => parseYtDlpJson(jsonEncode({'formats': []}), 'u'),
-          throwsA(isA<MediaException>()));
+      expect(
+        () => parseYtDlpJson(jsonEncode({'formats': []}), 'u'),
+        throwsA(isA<MediaException>()),
+      );
     });
   });
 
   group('URL routing', () {
     test('recognizes platforms and pages', () {
-      expect(MediaResolver.isYouTube(Uri.parse('https://youtu.be/abc')), isTrue);
-      expect(MediaResolver.isYouTube(Uri.parse('https://m.youtube.com/watch?v=1')), isTrue);
-      expect(MediaResolver.isYouTube(Uri.parse('https://notyoutube.com/')), isFalse);
-      expect(MediaResolver.isReddit(Uri.parse('https://www.reddit.com/r/a/comments/1')), isTrue);
-      expect(MediaResolver.isTelegram(Uri.parse('https://t.me/chan/12')), isTrue);
+      expect(
+        MediaResolver.isYouTube(Uri.parse('https://youtu.be/abc')),
+        isTrue,
+      );
+      expect(
+        MediaResolver.isYouTube(Uri.parse('https://m.youtube.com/watch?v=1')),
+        isTrue,
+      );
+      expect(
+        MediaResolver.isYouTube(Uri.parse('https://notyoutube.com/')),
+        isFalse,
+      );
+      expect(
+        MediaResolver.isReddit(
+          Uri.parse('https://www.reddit.com/r/a/comments/1'),
+        ),
+        isTrue,
+      );
+      expect(
+        MediaResolver.isTelegram(Uri.parse('https://t.me/chan/12')),
+        isTrue,
+      );
       expect(MediaResolver.isTelegram(Uri.parse('https://t.me/chan')), isFalse);
-      expect(MediaResolver.looksLikePage(Uri.parse('https://x.test/file.zip')), isFalse);
-      expect(MediaResolver.looksLikePage(Uri.parse('https://x.test/watch')), isTrue);
-      expect(MediaResolver.looksLikePage(Uri.parse('https://x.test/a.html')), isTrue);
+      expect(
+        MediaResolver.looksLikePage(Uri.parse('https://x.test/file.zip')),
+        isFalse,
+      );
+      expect(
+        MediaResolver.looksLikePage(Uri.parse('https://x.test/watch')),
+        isTrue,
+      );
+      expect(
+        MediaResolver.looksLikePage(Uri.parse('https://x.test/a.html')),
+        isTrue,
+      );
     });
   });
 }

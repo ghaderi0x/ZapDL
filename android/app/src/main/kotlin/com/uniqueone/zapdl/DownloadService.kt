@@ -9,6 +9,8 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.os.IBinder
 import android.os.PowerManager
 
@@ -19,6 +21,12 @@ import android.os.PowerManager
  */
 class DownloadService : Service() {
     private var wakeLock: PowerManager.WakeLock? = null
+    private val handler = Handler(Looper.getMainLooper())
+
+    // Android 15 lets a dataSync foreground service run about six hours per day
+    // and crashes the app if it does not stop by itself. Stop a little earlier;
+    // the Dart side asks again, and Android refuses only when the budget is used up.
+    private val limitStop = Runnable { stopSelf() }
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -33,6 +41,7 @@ class DownloadService : Service() {
             startForeground(NOTIFICATION_ID, notification)
         }
         if (wakeLock == null) {
+            handler.postDelayed(limitStop, FOREGROUND_LIMIT_MS)
             val pm = getSystemService(Context.POWER_SERVICE) as PowerManager
             wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "zapdl:downloads").apply {
                 setReferenceCounted(false)
@@ -43,6 +52,7 @@ class DownloadService : Service() {
     }
 
     override fun onDestroy() {
+        handler.removeCallbacks(limitStop)
         wakeLock?.let { if (it.isHeld) it.release() }
         wakeLock = null
         super.onDestroy()
@@ -76,5 +86,6 @@ class DownloadService : Service() {
     companion object {
         const val CHANNEL_ID = "zapdl_downloads"
         const val NOTIFICATION_ID = 4711
+        const val FOREGROUND_LIMIT_MS = 5 * 60 * 60 * 1000L + 45 * 60 * 1000L
     }
 }

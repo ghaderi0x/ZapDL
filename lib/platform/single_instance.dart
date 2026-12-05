@@ -18,16 +18,23 @@ class SingleInstance {
 
   /// Returns true when this process is the only instance and may continue.
   /// Returns false when another ZapDL answered: the caller should exit.
-  static Future<bool> acquire({required Future<void> Function() onActivate}) async {
+  static Future<bool> acquire({
+    required Future<void> Function() onActivate,
+  }) async {
     try {
-      final server = await ServerSocket.bind(InternetAddress.loopbackIPv4, port);
+      final server = await ServerSocket.bind(
+        InternetAddress.loopbackIPv4,
+        port,
+      );
       _server = server;
       server.listen((client) {
         client.listen(
           (data) {
             if (utf8.decode(data, allowMalformed: true).trim() == _hello) {
               client.write(_reply);
-              unawaited(client.flush().then((_) => client.close()).catchError((_) {}));
+              unawaited(
+                client.flush().then((_) => client.close()).catchError((_) {}),
+              );
               unawaited(onActivate());
             }
           },
@@ -44,8 +51,11 @@ class SingleInstance {
   static Future<bool> _pingExisting() async {
     Socket? s;
     try {
-      s = await Socket.connect(InternetAddress.loopbackIPv4, port,
-          timeout: const Duration(seconds: 1));
+      s = await Socket.connect(
+        InternetAddress.loopbackIPv4,
+        port,
+        timeout: const Duration(seconds: 1),
+      );
       s.write(_hello);
       await s.flush();
       final reply = await s

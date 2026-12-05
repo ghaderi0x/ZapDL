@@ -4,9 +4,11 @@ import 'media_models.dart';
 
 /// Script files referenced by a SoundCloud page (the client id lives in one).
 List<String> soundCloudScriptUrls(String html) => [
-      for (final m in RegExp(r'<script[^>]+src="(https://[^"]*sndcdn\.com/[^"]+\.js)"').allMatches(html))
-        m.group(1)!,
-    ];
+  for (final m in RegExp(
+    r'<script[^>]+src="(https://[^"]*sndcdn\.com/[^"]+\.js)"',
+  ).allMatches(html))
+    m.group(1)!,
+];
 
 /// Finds the public web client id inside a SoundCloud script, or null.
 String? soundCloudClientId(String js) {
@@ -59,24 +61,32 @@ SoundCloudTrack parseSoundCloudTrack(String body) {
     for (final t in list) {
       if (t is! Map) continue;
       final fmt = t['format'];
-      if (fmt is Map && fmt['protocol'] == 'progressive' && t['url'] is String) {
-        out.add(SoundCloudTranscoding(
-          t['url'] as String,
-          (t['preset'] ?? '') as String,
-          (fmt['mime_type'] ?? 'audio/mpeg') as String,
-        ));
+      if (fmt is Map &&
+          fmt['protocol'] == 'progressive' &&
+          t['url'] is String) {
+        out.add(
+          SoundCloudTranscoding(
+            t['url'] as String,
+            (t['preset'] ?? '') as String,
+            (fmt['mime_type'] ?? 'audio/mpeg') as String,
+          ),
+        );
       }
     }
   }
   if (out.isEmpty) {
     // Snipped previews and protected tracks have no full progressive file.
-    throw MediaException(root['policy'] == 'SNIP' ? 'loginRequired' : 'notFound');
+    throw MediaException(
+      root['policy'] == 'SNIP' ? 'loginRequired' : 'notFound',
+    );
   }
   final user = root['user'];
   final ms = root['full_duration'] ?? root['duration'];
   final art = root['artwork_url'] ?? (user is Map ? user['avatar_url'] : null);
   return SoundCloudTrack(
-    title: (root['title'] as String?)?.trim().isNotEmpty == true ? root['title'] as String : 'SoundCloud',
+    title: (root['title'] as String?)?.trim().isNotEmpty == true
+        ? root['title'] as String
+        : 'SoundCloud',
     uploader: user is Map ? user['username'] as String? : null,
     thumbnail: art is String ? art.replaceFirst('-large.', '-t500x500.') : null,
     duration: ms is int ? Duration(milliseconds: ms) : null,
@@ -94,12 +104,17 @@ String parseSoundCloudStreamUrl(String body) {
   throw const MediaException('parse');
 }
 
-MediaInfo soundCloudInfo(SoundCloudTrack t, String streamUrl, String pageUrl, String mime) {
+MediaInfo soundCloudInfo(
+  SoundCloudTrack t,
+  String streamUrl,
+  String pageUrl,
+  String mime,
+) {
   final ext = mime.contains('ogg')
       ? 'ogg'
       : mime.contains('mp4') || mime.contains('aac')
-          ? 'm4a'
-          : 'mp3';
+      ? 'm4a'
+      : 'mp3';
   return MediaInfo(
     platform: 'SoundCloud',
     title: t.title,

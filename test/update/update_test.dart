@@ -15,9 +15,15 @@ import 'package:zapdl/update/update_service.dart';
 
 class FakeInstaller implements UpdateInstaller {
   String? installed;
+  bool? lastVerified;
   @override
-  Future<InstallOutcome> install(String path, UpdatePlatform platform) async {
+  Future<InstallOutcome> install(
+    String path,
+    UpdatePlatform platform, {
+    bool verified = true,
+  }) async {
     installed = path;
+    lastVerified = verified;
     return InstallOutcome.openedForUser;
   }
 }
@@ -84,9 +90,13 @@ class FakeGitHub {
       } else if (path.endsWith('/releases')) {
         apiHits++;
         res.headers.contentType = ContentType.json;
-        res.write(jsonEncode([release('v1.2.0-beta.1', pre: true), release('v1.1.0')]));
+        res.write(
+          jsonEncode([release('v1.2.0-beta.1', pre: true), release('v1.1.0')]),
+        );
       } else if (path.endsWith('SHA256SUMS.txt')) {
-        final hex = corruptSums ? '0' * 64 : sha256.convert(assetBytes).toString();
+        final hex = corruptSums
+            ? '0' * 64
+            : sha256.convert(assetBytes).toString();
         final v = latestTag.replaceFirst('v', '');
         res.write('$hex  ZapDL-$v-android.apk\n');
       } else if (path.endsWith('.apk')) {
@@ -121,17 +131,29 @@ void main() {
   });
 
   group('release parsing', () {
-    test('ignores drafts and non-semver tags; honors the prerelease choice', () {
-      final body = jsonEncode([
-        {'tag_name': 'nightly', 'assets': []},
-        {'tag_name': 'v9.9.9', 'draft': true, 'assets': []},
-        {'tag_name': 'v1.2.0-beta.1', 'prerelease': true, 'assets': []},
-        {'tag_name': 'v1.1.0', 'assets': []},
-      ]);
-      expect(ReleaseInfo.parse(body, includePrereleases: false)!.tag, 'v1.1.0');
-      expect(ReleaseInfo.parse(body, includePrereleases: true)!.tag, 'v1.2.0-beta.1');
-      expect(ReleaseInfo.parse('not json', includePrereleases: false), isNull);
-    });
+    test(
+      'ignores drafts and non-semver tags; honors the prerelease choice',
+      () {
+        final body = jsonEncode([
+          {'tag_name': 'nightly', 'assets': []},
+          {'tag_name': 'v9.9.9', 'draft': true, 'assets': []},
+          {'tag_name': 'v1.2.0-beta.1', 'prerelease': true, 'assets': []},
+          {'tag_name': 'v1.1.0', 'assets': []},
+        ]);
+        expect(
+          ReleaseInfo.parse(body, includePrereleases: false)!.tag,
+          'v1.1.0',
+        );
+        expect(
+          ReleaseInfo.parse(body, includePrereleases: true)!.tag,
+          'v1.2.0-beta.1',
+        );
+        expect(
+          ReleaseInfo.parse('not json', includePrereleases: false),
+          isNull,
+        );
+      },
+    );
 
     test('reads GitHub digests and checksum files', () {
       final r = ReleaseInfo.fromJson({
@@ -142,17 +164,20 @@ void main() {
             'browser_download_url': 'https://x/a.apk',
             'size': 5,
             'digest': 'sha256:${'AB' * 32}',
-          }
+          },
         ],
       })!;
       expect(r.assets.single.sha256, 'ab' * 32);
-      final sums = parseChecksumFile('${'a' * 64}  one.zip\n${'b' * 64} *two.exe\njunk');
+      final sums = parseChecksumFile(
+        '${'a' * 64}  one.zip\n${'b' * 64} *two.exe\njunk',
+      );
       expect(sums, {'one.zip': 'a' * 64, 'two.exe': 'b' * 64});
     });
   });
 
   group('asset selection', () {
-    ReleaseAsset a(String n) => ReleaseAsset(name: n, url: 'https://x/$n', size: 1);
+    ReleaseAsset a(String n) =>
+        ReleaseAsset(name: n, url: 'https://x/$n', size: 1);
     final all = [
       a('ZapDL-1.0.0-android-store.apk'),
       a('ZapDL-1.0.0-android.apk'),
@@ -167,10 +192,16 @@ void main() {
     test('chooses the right file per platform and architecture', () {
       String? pick(UpdatePlatform p, [String arch = 'x64']) =>
           selectAsset(all, platform: p, arch: arch)?.name;
-      expect(pick(UpdatePlatform.android), 'ZapDL-1.0.0-android.apk',
-          reason: 'the store build must never be offered as an update');
+      expect(
+        pick(UpdatePlatform.android),
+        'ZapDL-1.0.0-android.apk',
+        reason: 'the store build must never be offered as an update',
+      );
       expect(pick(UpdatePlatform.windows), 'ZapDL-1.0.0-windows-x64-setup.exe');
-      expect(pick(UpdatePlatform.windows, 'arm64'), 'ZapDL-1.0.0-windows-arm64-setup.exe');
+      expect(
+        pick(UpdatePlatform.windows, 'arm64'),
+        'ZapDL-1.0.0-windows-arm64-setup.exe',
+      );
       expect(pick(UpdatePlatform.linux), 'ZapDL-1.0.0-linux-x64.tar.gz');
       expect(pick(UpdatePlatform.linux, 'arm64'), isNull);
       expect(pick(UpdatePlatform.macos), 'ZapDL-1.0.0-macos.dmg');
@@ -184,8 +215,14 @@ void main() {
     });
 
     test('version from file name and installable types', () {
-      expect(versionFromFileName('ZapDL-1.2.3-windows-x64-setup.exe'), SemVer(1, 2, 3));
-      expect(versionFromFileName('ZapDL-1.2.3-beta.1-android.apk').toString(), '1.2.3-beta.1');
+      expect(
+        versionFromFileName('ZapDL-1.2.3-windows-x64-setup.exe'),
+        SemVer(1, 2, 3),
+      );
+      expect(
+        versionFromFileName('ZapDL-1.2.3-beta.1-android.apk').toString(),
+        '1.2.3-beta.1',
+      );
       expect(versionFromFileName('ZapDL-1.2.3.dmg'), SemVer(1, 2, 3));
       expect(versionFromFileName('random.apk'), isNull);
       expect(isInstallableFile('x.apk', UpdatePlatform.android), isTrue);
@@ -203,15 +240,15 @@ void main() {
     DateTime now = DateTime(2026, 6, 1);
 
     UpdateService make({String current = '1.0.0'}) => UpdateService(
-          prefs: prefs,
-          currentVersion: SemVer.tryParse(current)!,
-          updatesDir: p.join(tmp.path, 'updates'),
-          platform: UpdatePlatform.android,
-          arch: 'x64',
-          installer: installer,
-          apiBase: gh.base,
-          clock: () => now,
-        );
+      prefs: prefs,
+      currentVersion: SemVer.tryParse(current)!,
+      updatesDir: p.join(tmp.path, 'updates'),
+      platform: UpdatePlatform.android,
+      arch: 'x64',
+      installer: installer,
+      apiBase: gh.base,
+      clock: () => now,
+    );
 
     setUpAll(() => HttpOverrides.global = null);
 
@@ -231,17 +268,20 @@ void main() {
       await tmp.delete(recursive: true);
     });
 
-    test('finds a newer release, and reports up-to-date for the same version', () async {
-      final s = make();
-      final r = await s.check(force: true);
-      expect(r.newer, isTrue);
-      expect(r.release!.version, SemVer(1, 1, 0));
-      expect(s.assetFor(r.release!)!.name, 'ZapDL-1.1.0-android.apk');
-      final same = await make(current: '1.1.0').check(force: true);
-      expect(same.newer, isFalse);
-      final ahead = await make(current: '2.0.0').check(force: true);
-      expect(ahead.newer, isFalse);
-    });
+    test(
+      'finds a newer release, and reports up-to-date for the same version',
+      () async {
+        final s = make();
+        final r = await s.check(force: true);
+        expect(r.newer, isTrue);
+        expect(r.release!.version, SemVer(1, 1, 0));
+        expect(s.assetFor(r.release!)!.name, 'ZapDL-1.1.0-android.apk');
+        final same = await make(current: '1.1.0').check(force: true);
+        expect(same.newer, isFalse);
+        final ahead = await make(current: '2.0.0').check(force: true);
+        expect(ahead.newer, isFalse);
+      },
+    );
 
     test('uses ETag (304) and a fresh cache to spare the API', () async {
       final s = make();
@@ -262,7 +302,9 @@ void main() {
       gh.rateLimited = true;
       await expectLater(
         make().check(force: true),
-        throwsA(isA<UpdateException>().having((e) => e.code, 'code', 'rateLimited')),
+        throwsA(
+          isA<UpdateException>().having((e) => e.code, 'code', 'rateLimited'),
+        ),
       );
     });
 
@@ -271,22 +313,29 @@ void main() {
       expect(r.release!.tag, 'v1.2.0-beta.1');
     });
 
-    test('auto-check is due at most once per 24h and can be turned off', () async {
-      final s = make();
-      expect(s.autoCheckDue(enabled: true), isTrue);
-      expect(s.autoCheckDue(enabled: false), isFalse);
-      await s.check(force: true);
-      expect(s.autoCheckDue(enabled: true), isFalse);
-      now = now.add(const Duration(hours: 25));
-      expect(s.autoCheckDue(enabled: true), isTrue);
-    });
+    test(
+      'auto-check is due at most once per 24h and can be turned off',
+      () async {
+        final s = make();
+        expect(s.autoCheckDue(enabled: true), isTrue);
+        expect(s.autoCheckDue(enabled: false), isFalse);
+        await s.check(force: true);
+        expect(s.autoCheckDue(enabled: true), isFalse);
+        now = now.add(const Duration(hours: 25));
+        expect(s.autoCheckDue(enabled: true), isTrue);
+      },
+    );
 
     test('downloads, verifies against SHA256SUMS and installs', () async {
       final s = make();
       addTearDown(s.dispose);
       final r = (await s.check(force: true)).release!;
       final progress = <int>[];
-      final got = await s.download(r, s.assetFor(r)!, onProgress: (a, t, _) => progress.add(a));
+      final got = await s.download(
+        r,
+        s.assetFor(r)!,
+        onProgress: (a, t, _) => progress.add(a),
+      );
       expect(got.verified, isTrue);
       expect(await got.file.readAsBytes(), apk);
       expect(progress, isNotEmpty);
@@ -302,7 +351,9 @@ void main() {
       final r = (await s.check(force: true)).release!;
       await expectLater(
         s.download(r, s.assetFor(r)!),
-        throwsA(isA<UpdateException>().having((e) => e.code, 'code', 'checksum')),
+        throwsA(
+          isA<UpdateException>().having((e) => e.code, 'code', 'checksum'),
+        ),
       );
       final left = Directory(p.join(tmp.path, 'updates'))
           .listSync()
@@ -311,14 +362,31 @@ void main() {
       expect(left, isEmpty);
     });
 
-    test('a release without checksums downloads but is marked unverified', () async {
-      gh.includeSums = false;
-      final s = make();
-      addTearDown(s.dispose);
-      final r = (await s.check(force: true)).release!;
-      final got = await s.download(r, s.assetFor(r)!);
-      expect(got.verified, isFalse);
-    });
+    test(
+      'a release without checksums downloads but is marked unverified',
+      () async {
+        gh.includeSums = false;
+        final s = make();
+        addTearDown(s.dispose);
+        final r = (await s.check(force: true)).release!;
+        final got = await s.download(r, s.assetFor(r)!);
+        expect(got.verified, isFalse);
+      },
+    );
+
+    test(
+      'an unverified file is handed to the installer as unverified',
+      () async {
+        gh.includeSums = false;
+        final cubit = UpdateCubit(make());
+        addTearDown(cubit.close);
+        await cubit.check();
+        await cubit.download();
+        expect(cubit.state.verified, isFalse);
+        await cubit.install();
+        expect(installer.lastVerified, isFalse);
+      },
+    );
 
     test('cubit: check -> download -> ready -> install', () async {
       final cubit = UpdateCubit(make());
@@ -332,50 +400,72 @@ void main() {
       expect(await cubit.install(), InstallOutcome.openedForUser);
     });
 
-    test('cubit: skipped version stays silent on automatic checks only', () async {
-      final cubit = UpdateCubit(make());
-      addTearDown(cubit.close);
-      expect(await cubit.check(silent: true, skipped: '1.1.0'), isNull);
-      expect(cubit.state.phase, UpdatePhase.upToDate);
-      expect(await cubit.check(skipped: '1.1.0'), isNotNull, reason: 'manual check shows it');
-    });
+    test(
+      'cubit: skipped version stays silent on automatic checks only',
+      () async {
+        final cubit = UpdateCubit(make());
+        addTearDown(cubit.close);
+        expect(await cubit.check(silent: true, skipped: '1.1.0'), isNull);
+        expect(cubit.state.phase, UpdatePhase.upToDate);
+        expect(
+          await cubit.check(skipped: '1.1.0'),
+          isNotNull,
+          reason: 'manual check shows it',
+        );
+      },
+    );
 
-    test('cubit: silent checks swallow network errors; manual ones report them', () async {
-      gh.rateLimited = true;
-      final cubit = UpdateCubit(make());
-      addTearDown(cubit.close);
-      await cubit.check(silent: true);
-      expect(cubit.state.phase, UpdatePhase.idle);
-      await cubit.check();
-      expect(cubit.state.phase, UpdatePhase.error);
-      expect(cubit.state.errorCode, 'rateLimited');
-    });
+    test(
+      'cubit: silent checks swallow network errors; manual ones report them',
+      () async {
+        gh.rateLimited = true;
+        final cubit = UpdateCubit(make());
+        addTearDown(cubit.close);
+        await cubit.check(silent: true);
+        expect(cubit.state.phase, UpdatePhase.idle);
+        await cubit.check();
+        expect(cubit.state.phase, UpdatePhase.error);
+        expect(cubit.state.errorCode, 'rateLimited');
+      },
+    );
 
-    test('local update: version comparison, sidecar checksum and wrong file type', () async {
-      final cubit = UpdateCubit(make(current: '1.0.0'));
-      addTearDown(cubit.close);
-      final f = File(p.join(tmp.path, 'ZapDL-1.5.0-android.apk'))..writeAsBytesSync(apk);
-      await cubit.useLocalFile(f);
-      expect(cubit.state.phase, UpdatePhase.ready);
-      expect(cubit.state.localNote, 'newer');
-      expect(cubit.state.verified, isFalse, reason: 'no sidecar to verify against');
+    test(
+      'local update: version comparison, sidecar checksum and wrong file type',
+      () async {
+        final cubit = UpdateCubit(make(current: '1.0.0'));
+        addTearDown(cubit.close);
+        final f = File(p.join(tmp.path, 'ZapDL-1.5.0-android.apk'))
+          ..writeAsBytesSync(apk);
+        await cubit.useLocalFile(f);
+        expect(cubit.state.phase, UpdatePhase.ready);
+        expect(cubit.state.localNote, 'newer');
+        expect(
+          cubit.state.verified,
+          isFalse,
+          reason: 'no sidecar to verify against',
+        );
 
-      File('${f.path}.sha256').writeAsStringSync('${sha256.convert(apk)}  ${p.basename(f.path)}\n');
-      await cubit.useLocalFile(f);
-      expect(cubit.state.verified, isTrue);
+        File(
+          '${f.path}.sha256',
+        ).writeAsStringSync('${sha256.convert(apk)}  ${p.basename(f.path)}\n');
+        await cubit.useLocalFile(f);
+        expect(cubit.state.verified, isTrue);
 
-      File('${f.path}.sha256').writeAsStringSync('${'0' * 64}  ${p.basename(f.path)}\n');
-      await cubit.useLocalFile(f);
-      expect(cubit.state.phase, UpdatePhase.error);
-      expect(cubit.state.errorCode, 'checksum');
+        File('${f.path}.sha256')
+            .writeAsStringSync('${'0' * 64}  ${p.basename(f.path)}\n');
+        await cubit.useLocalFile(f);
+        expect(cubit.state.phase, UpdatePhase.error);
+        expect(cubit.state.errorCode, 'checksum');
 
-      final exe = File(p.join(tmp.path, 'setup.exe'))..writeAsBytesSync([1]);
-      await cubit.useLocalFile(exe);
-      expect(cubit.state.errorCode, 'unsupported');
+        final exe = File(p.join(tmp.path, 'setup.exe'))..writeAsBytesSync([1]);
+        await cubit.useLocalFile(exe);
+        expect(cubit.state.errorCode, 'unsupported');
 
-      final old = File(p.join(tmp.path, 'ZapDL-0.9.0-android.apk'))..writeAsBytesSync(apk);
-      await cubit.useLocalFile(old);
-      expect(cubit.state.localNote, 'older');
-    });
+        final old = File(p.join(tmp.path, 'ZapDL-0.9.0-android.apk'))
+          ..writeAsBytesSync(apk);
+        await cubit.useLocalFile(old);
+        expect(cubit.state.localNote, 'older');
+      },
+    );
   });
 }

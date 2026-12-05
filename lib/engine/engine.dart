@@ -42,9 +42,9 @@ class DownloadEngine {
     this.logger,
     SecretStore? secrets,
     DateTime Function()? clock,
-  })  : config = config ?? EngineConfig(),
-        secrets = secrets ?? InMemorySecretStore(),
-        _clock = clock ?? DateTime.now;
+  }) : config = config ?? EngineConfig(),
+       secrets = secrets ?? InMemorySecretStore(),
+       _clock = clock ?? DateTime.now;
 
   final DownloadStore store;
   final String partsRoot;
@@ -62,7 +62,8 @@ class DownloadEngine {
   final List<DownloadTask> _tasks = [];
   final Map<String, SegmentedRunner> _runners = {};
   final Map<String, Future<void>> _executions = {};
-  final StreamController<List<DownloadTask>> _updates = StreamController.broadcast();
+  final StreamController<List<DownloadTask>> _updates =
+      StreamController.broadcast();
   Timer? _ticker;
   bool _needsSave = false;
   bool _saving = false;
@@ -75,14 +76,16 @@ class DownloadEngine {
   bool _networkAllowed = true;
   bool _suspended = false;
   EngineGate _gate = EngineGate.open;
-  final StreamController<EngineGate> _gateUpdates = StreamController.broadcast();
+  final StreamController<EngineGate> _gateUpdates =
+      StreamController.broadcast();
 
   Stream<List<DownloadTask>> get updates => _updates.stream;
 
   /// Current gate; see [EngineGate].
   EngineGate get gate => _gate;
   Stream<EngineGate> get gateUpdates => _gateUpdates.stream;
-  List<DownloadTask> get snapshot => _tasks.map((t) => t.copy()).toList(growable: false);
+  List<DownloadTask> get snapshot =>
+      _tasks.map((t) => t.copy()).toList(growable: false);
 
   /// Loads saved downloads. A download saved as "downloading" was interrupted
   /// by an exit or crash: it becomes paused, or queued when [resumeInterrupted].
@@ -90,7 +93,9 @@ class DownloadEngine {
     final loaded = await store.load();
     for (final t in loaded) {
       if (t.status == DownloadStatus.downloading) {
-        t.status = resumeInterrupted ? DownloadStatus.queued : DownloadStatus.paused;
+        t.status = resumeInterrupted
+            ? DownloadStatus.queued
+            : DownloadStatus.paused;
       }
       t.speedBps = 0;
       if (!t.isFinished) {
@@ -106,7 +111,8 @@ class DownloadEngine {
     _updateGate();
     _ticker = Timer.periodic(tickInterval, (_) => _tick());
     for (final t in _tasks) {
-      if (t.status == DownloadStatus.completed) t.fileMissing = !File(t.finalPath).existsSync();
+      if (t.status == DownloadStatus.completed)
+        t.fileMissing = !File(t.finalPath).existsSync();
     }
     _emit();
     _pump();
@@ -115,7 +121,8 @@ class DownloadEngine {
   /// Builds the stored URL, storable headers and credentials for a request.
   /// [cookies] may be a cookies.txt export or a raw "a=b; c=d" string.
   /// Throws [DownloadFailure] for invalid headers/cookies.
-  ({String url, Map<String, String> headers, Map<String, String> secrets}) prepareRequest(
+  ({String url, Map<String, String> headers, Map<String, String> secrets})
+  prepareRequest(
     String url, {
     Map<String, String> headers = const {},
     String? cookies,
@@ -165,7 +172,8 @@ class DownloadEngine {
     bool autoNext = false,
   }) async {
     final req = prepareRequest(url, headers: headers, cookies: cookies);
-    final pr = probe ??
+    final pr =
+        probe ??
         await probeUrl(
           req.url,
           connectTimeout: config.connectTimeout,
@@ -174,10 +182,15 @@ class DownloadEngine {
           proxy: config.proxy,
         );
     final custom = fileName?.trim() ?? '';
-    final finalName = sanitizeFileName(custom.isNotEmpty ? custom : pr.fileName);
+    final finalName = sanitizeFileName(
+      custom.isNotEmpty ? custom : pr.fileName,
+    );
     final root = categoryRoot;
     final targetDir = (root != null && p.equals(directory, root))
-        ? p.join(directory, categoryFolderName(categoryFor(finalName, mime: pr.mimeType)))
+        ? p.join(
+            directory,
+            categoryFolderName(categoryFor(finalName, mime: pr.mimeType)),
+          )
         : directory;
     final task = DownloadTask(
       id: _newId(),
@@ -221,7 +234,9 @@ class DownloadEngine {
     final t = _find(id);
     if (t == null || t.isFinished) return;
     t.scheduledAt = at;
-    if (at != null && _clock().isBefore(at) && t.status == DownloadStatus.downloading) {
+    if (at != null &&
+        _clock().isBefore(at) &&
+        t.status == DownloadStatus.downloading) {
       _stopToQueue(t);
     }
     if (at != null && t.status == DownloadStatus.paused) {
@@ -275,7 +290,9 @@ class DownloadEngine {
   void pause(String id) {
     final t = _find(id);
     if (t == null) return;
-    if (t.status != DownloadStatus.downloading && t.status != DownloadStatus.queued) return;
+    if (t.status != DownloadStatus.downloading &&
+        t.status != DownloadStatus.queued)
+      return;
     t.status = DownloadStatus.paused;
     t.speedBps = 0;
     _runners[id]?.stop();
@@ -369,7 +386,9 @@ class DownloadEngine {
     if (!await root.exists()) return 0;
     final keep = <String>{
       for (final t in _tasks)
-        if (t.status != DownloadStatus.completed && t.status != DownloadStatus.canceled) t.id,
+        if (t.status != DownloadStatus.completed &&
+            t.status != DownloadStatus.canceled)
+          t.id,
     };
     final dirs = await root
         .list(followLinks: false)
@@ -410,7 +429,9 @@ class DownloadEngine {
     for (final r in _runners.values) {
       r.stop();
     }
-    await Future.wait(_executions.values.map((f) => f.catchError((Object _) {})));
+    await Future.wait(
+      _executions.values.map((f) => f.catchError((Object _) {})),
+    );
     await store.save(_tasks);
     await _updates.close();
     await _gateUpdates.close();
@@ -500,16 +521,26 @@ class DownloadEngine {
 
   void _pump() {
     if (_disposed || _gate != EngineGate.open) return;
-    final active = _tasks.where((t) => t.status == DownloadStatus.downloading).length;
+    final active = _tasks
+        .where((t) => t.status == DownloadStatus.downloading)
+        .length;
     var slots = config.maxConcurrent - active;
     if (slots <= 0) return;
-    final queued = _tasks
-        .where((t) => t.status == DownloadStatus.queued && _due(t) && _groupReady(t))
-        .toList()
-      ..sort((a, b) {
-        final byPriority = b.priority.compareTo(a.priority);
-        return byPriority != 0 ? byPriority : a.createdAt.compareTo(b.createdAt);
-      });
+    final queued =
+        _tasks
+            .where(
+              (t) =>
+                  t.status == DownloadStatus.queued &&
+                  _due(t) &&
+                  _groupReady(t),
+            )
+            .toList()
+          ..sort((a, b) {
+            final byPriority = b.priority.compareTo(a.priority);
+            return byPriority != 0
+                ? byPriority
+                : a.createdAt.compareTo(b.createdAt);
+          });
     for (final t in queued) {
       if (slots <= 0) break;
       _launch(t);
@@ -522,12 +553,14 @@ class DownloadEngine {
   bool _groupReady(DownloadTask t) {
     final g = t.groupId;
     if (g == null) return true;
-    return !_tasks.any((o) =>
-        o.groupId == g &&
-        o.groupOrder < t.groupOrder &&
-        (o.status == DownloadStatus.queued ||
-            o.status == DownloadStatus.downloading ||
-            o.status == DownloadStatus.paused));
+    return !_tasks.any(
+      (o) =>
+          o.groupId == g &&
+          o.groupOrder < t.groupOrder &&
+          (o.status == DownloadStatus.queued ||
+              o.status == DownloadStatus.downloading ||
+              o.status == DownloadStatus.paused),
+    );
   }
 
   /// Marks finished downloads whose file was deleted outside the app.
@@ -580,7 +613,11 @@ class DownloadEngine {
     t.status = DownloadStatus.downloading;
     t.errorCode = null;
     t.errorDetail = null;
-    final runner = SegmentedRunner(task: t, partsDir: _partsDir(t), config: config);
+    final runner = SegmentedRunner(
+      task: t,
+      partsDir: _partsDir(t),
+      config: config,
+    );
     _runners[t.id] = runner;
     // Wait for a previous (paused) execution to release its files first.
     final previous = _executions[t.id] ?? Future<void>.value();
@@ -603,7 +640,8 @@ class DownloadEngine {
             ..speedBps = 0
             ..errorCode = null;
           logger?.call('download ${t.id} completed');
-          if (t.autoNext) unawaited(_addNextPart(t.copy())); // copy keeps the cookies
+          if (t.autoNext)
+            unawaited(_addNextPart(t.copy())); // copy keeps the cookies
           await _forgetSecrets(t);
           return;
         } catch (e) {

@@ -9,7 +9,7 @@ import '../engine/http_support.dart';
 /// (Windows), libsecret (Linux).
 class SecureSecretStore implements SecretStore {
   SecureSecretStore([FlutterSecureStorage? storage])
-      : _s = storage ?? const FlutterSecureStorage();
+    : _s = storage ?? const FlutterSecureStorage();
 
   final FlutterSecureStorage _s;
 

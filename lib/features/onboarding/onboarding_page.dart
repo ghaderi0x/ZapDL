@@ -31,15 +31,19 @@ class _OnboardingPageState extends State<OnboardingPage> {
   /// screen underneath, so the picker is popped to reveal the real home.)
   void _chooseTheme() {
     final settings = context.read<SettingsCubit>();
-    Navigator.of(context).push(MaterialPageRoute<void>(
-      builder: (ctx) => BlocProvider.value(
-        value: settings,
-        child: ThemeChoosePage(onConfirm: () {
-          settings.completeOnboarding();
-          Navigator.of(ctx).maybePop();
-        }),
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (ctx) => BlocProvider.value(
+          value: settings,
+          child: ThemeChoosePage(
+            onConfirm: () {
+              settings.completeOnboarding();
+              Navigator.of(ctx).maybePop();
+            },
+          ),
+        ),
       ),
-    ));
+    );
   }
 
   @override
@@ -77,13 +81,18 @@ class _OnboardingPageState extends State<OnboardingPage> {
                       children: [
                         IconTile(icon: icon, size: 120),
                         const SizedBox(height: 32),
-                        Text(title,
-                            textAlign: TextAlign.center,
-                            style: Theme.of(context).textTheme.headlineMedium),
+                        Text(
+                          title,
+                          textAlign: TextAlign.center,
+                          style: Theme.of(context).textTheme.headlineMedium,
+                        ),
                         const SizedBox(height: 12),
-                        Text(body,
-                            textAlign: TextAlign.center,
-                            style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: z.textMuted)),
+                        Text(
+                          body,
+                          textAlign: TextAlign.center,
+                          style: Theme.of(context).textTheme.bodyMedium
+                              ?.copyWith(color: z.textMuted),
+                        ),
                       ],
                     ),
                   );
@@ -114,9 +123,9 @@ class _OnboardingPageState extends State<OnboardingPage> {
                   onPressed: last
                       ? _chooseTheme
                       : () => _controller.nextPage(
-                            duration: const Duration(milliseconds: 250),
-                            curve: Curves.easeOut,
-                          ),
+                          duration: const Duration(milliseconds: 250),
+                          curve: Curves.easeOut,
+                        ),
                   child: Text(last ? l.onbStart : l.onbNext),
                 ),
               ),

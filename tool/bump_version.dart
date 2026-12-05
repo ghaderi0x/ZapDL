@@ -3,21 +3,25 @@
 //   dart tool/bump_version.dart 0.2.0
 //
 // Updates pubspec.yaml, lib/core/app_info.dart and CHANGELOG.md, then prints
-// the git commands to publish. Publishing = pushing a tag (see docs/GITHUB_GUIDE.md).
+// the git commands to publish. Publishing = pushing a tag (see DEVELOPERS.md).
 import 'dart:io';
 
 void main(List<String> args) {
   if (args.length != 1 ||
       !RegExp(r'^\d+\.\d+\.\d+(-[0-9A-Za-z.]+)?$').hasMatch(args.first)) {
-    stderr.writeln('Usage: dart tool/bump_version.dart <major.minor.patch[-prerelease]>');
+    stderr.writeln(
+      'Usage: dart tool/bump_version.dart <major.minor.patch[-prerelease]>',
+    );
     exit(64);
   }
   final v = args.first;
 
   final pubspec = File('pubspec.yaml');
   var p = pubspec.readAsStringSync();
-  final m = RegExp(r'^version:\s*[\d.]+(?:-[0-9A-Za-z.]+)?(?:\+(\d+))?\s*$', multiLine: true)
-      .firstMatch(p);
+  final m = RegExp(
+    r'^version:\s*[\d.]+(?:-[0-9A-Za-z.]+)?(?:\+(\d+))?\s*$',
+    multiLine: true,
+  ).firstMatch(p);
   if (m == null) {
     stderr.writeln('Could not find "version:" in pubspec.yaml');
     exit(1);
@@ -27,9 +31,12 @@ void main(List<String> args) {
   pubspec.writeAsStringSync(p);
 
   final info = File('lib/core/app_info.dart');
-  info.writeAsStringSync(info
-      .readAsStringSync()
-      .replaceFirst(RegExp(r"const appVersion = '[^']*';"), "const appVersion = '$v';"));
+  info.writeAsStringSync(
+    info.readAsStringSync().replaceFirst(
+      RegExp(r"const appVersion = '[^']*';"),
+      "const appVersion = '$v';",
+    ),
+  );
 
   final log = File('CHANGELOG.md');
   var c = log.readAsStringSync();

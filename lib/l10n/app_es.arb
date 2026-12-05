@@ -76,6 +76,9 @@
       }
     }
   },
+  "confirmOpenTitle": "¿Abrir este archivo?",
+  "confirmOpenBody": "«{name}» es un programa o script. Al abrirlo se ejecuta código en tu equipo. Continúa solo si confías en su origen.",
+  "actionOpenAnyway": "Abrir de todos modos",
   "clipboardLinkFound": "Se copió un enlace. ¿Añadirlo a ZapDL?",
   "linkCopied": "Enlace copiado",
   "settingsAppearance": "Apariencia",
@@ -348,6 +351,6 @@
   "settingsSortFoldersHelp": "Vídeos, música, imágenes, documentos, archivos y programas tienen su propia carpeta dentro de la carpeta de descargas.",
   "filterBypassTitle": "Acceder a sitios filtrados sin VPN",
   "filterBypassDesc": "Usa DNS cifrado y fragmenta el inicio de la conexión para que los filtros por nombre no la reconozcan. Desactivado por defecto.",
-  "filterBypassNote": "No es una VPN: no oculta nada a tu proveedor, no supera bloqueos por IP (algunos servidores de Telegram) y solo funciona con algunos proveedores. Pruébalo y desactívalo si no ayuda.",
+  "filterBypassNote": "No es una VPN: no oculta nada a tu proveedor, no supera bloqueos por IP (algunos servidores de Telegram) y solo funciona con algunos proveedores. Pruébalo y desactívalo si no ayuda. Mientras está activado, los nombres de dominio se consultan a través del DNS de Cloudflare y Google.",
   "mediaErrDrm": "Los streams de Spotify están cifrados (DRM), así que ZapDL no puede descargar de Spotify. Usa SoundCloud, YouTube o un archivo tuyo."
 }

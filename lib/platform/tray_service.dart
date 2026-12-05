@@ -5,7 +5,11 @@ import 'package:tray_manager/tray_manager.dart';
 import 'package:window_manager/window_manager.dart';
 
 class TrayLabels {
-  const TrayLabels({required this.show, required this.quit, required this.tooltip});
+  const TrayLabels({
+    required this.show,
+    required this.quit,
+    required this.tooltip,
+  });
   final String show;
   final String quit;
   final String tooltip;
@@ -32,7 +36,8 @@ class TrayService with TrayListener, WindowListener {
   /// and tooltip.
   String? _status;
 
-  static bool get supported => Platform.isWindows || Platform.isLinux || Platform.isMacOS;
+  static bool get supported =>
+      Platform.isWindows || Platform.isLinux || Platform.isMacOS;
 
   Future<void> start() async {
     if (!supported || _started) return;
@@ -41,7 +46,9 @@ class TrayService with TrayListener, WindowListener {
       await windowManager.setPreventClose(true);
       windowManager.addListener(this);
       trayManager.addListener(this);
-      await trayManager.setIcon(Platform.isWindows ? 'assets/tray/tray.ico' : 'assets/tray/tray.png');
+      await trayManager.setIcon(
+        Platform.isWindows ? 'assets/tray/tray.ico' : 'assets/tray/tray.png',
+      );
       await refreshMenu();
       _started = true;
     } catch (e) {
@@ -59,16 +66,22 @@ class TrayService with TrayListener, WindowListener {
     try {
       final l = labels();
       final status = _status;
-      await trayManager.setToolTip(status == null ? l.tooltip : '${l.tooltip}\n$status');
-      await trayManager.setContextMenu(Menu(items: [
-        if (status != null) ...[
-          MenuItem(key: 'status', label: status, disabled: true),
-          MenuItem.separator(),
-        ],
-        MenuItem(key: 'show', label: l.show),
-        MenuItem.separator(),
-        MenuItem(key: 'quit', label: l.quit),
-      ]));
+      await trayManager.setToolTip(
+        status == null ? l.tooltip : '${l.tooltip}\n$status',
+      );
+      await trayManager.setContextMenu(
+        Menu(
+          items: [
+            if (status != null) ...[
+              MenuItem(key: 'status', label: status, disabled: true),
+              MenuItem.separator(),
+            ],
+            MenuItem(key: 'show', label: l.show),
+            MenuItem.separator(),
+            MenuItem(key: 'quit', label: l.quit),
+          ],
+        ),
+      );
     } catch (_) {}
   }
 

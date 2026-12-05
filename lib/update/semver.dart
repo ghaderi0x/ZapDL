@@ -66,5 +66,6 @@ class SemVer implements Comparable<SemVer> {
   int get hashCode => Object.hash(major, minor, patch, pre.join('.'));
 
   @override
-  String toString() => '$major.$minor.$patch${pre.isEmpty ? '' : '-${pre.join('.')}'}';
+  String toString() =>
+      '$major.$minor.$patch${pre.isEmpty ? '' : '-${pre.join('.')}'}';
 }

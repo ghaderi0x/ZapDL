@@ -4,6 +4,29 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Security
+- The updater never starts a Windows installer silently unless its SHA-256 was verified; an unverified file is only shown in Explorer. Release files are accepted only from this repository's own release downloads.
+- Opening a program or script from the list now asks for confirmation. More script and package types are recognised as programs.
+- Bidirectional-override characters are removed from file names so an extension cannot be disguised.
+
+### Fixed
+- Startup order: the network gate starts closed and the filter-bypass proxy is ready before interrupted downloads restart, so "Wi-Fi only" is honored from the first second.
+- A transient read error (or one damaged record) no longer discards the whole download history; unreadable files are kept as `downloads.json.corrupt-<time>`.
+- Two downloads that end with the same file name could share a temporary file; each now has its own and the final name is chosen under a lock.
+- A `206` answer with a `Content-Range` that does not start where requested is refused. Transfers use raw bodies, so a server that adds `Content-Encoding: gzip` cannot break the byte counts.
+- A slow lookup for an earlier link could overwrite the result for a newer one in the add dialog.
+- "Show in folder" on Windows with a path containing spaces.
+- A stalled `yt-dlp` is killed after its timeout; unexpected page or API shapes are reported as parse errors instead of network errors.
+- macOS release builds are allowed to listen on loopback (filter bypass); Debug already was.
+- Android: the foreground service stops before Android 15's six-hour limit; app data is excluded from backups; the launcher label is "ZapDL".
+- Unhandled background errors no longer terminate the app.
+- Windows file properties and the macOS app name no longer show template placeholders.
+- User-Agent now carries the real version.
+
+### Changed
+- The "Reach filtered sites" description states that domain names go through Cloudflare and Google DNS.
+- Documentation condensed into `README.md` (users) and `DEVELOPERS.md` (engineering).
+
 ## [1.0.0] - 2026-11-14
 
 ### Added
@@ -54,7 +77,6 @@ All notable changes are documented here. Format follows [Keep a Changelog](https
 - Updater reading GitHub Releases of ghaderi0x/ZapDL: ETag-cached daily checks, notification and banner, skip version, beta channel, resumable download with SHA-256 verification, install per platform, install from a local file; release workflow and Windows installer script.
 
 ### Known limitations (0.1.0)
-- Not yet compiled or run: expect first-build fixes. See `docs/CHECKLIST.md`.
 - iOS cannot download in the background; the iOS share extension must be added in Xcode.
 - YouTube: only combined (muxed) streams up to what YouTube offers that way (often 720p) plus audio-only; no merging of separate video+audio. Third-party site formats change without notice.
 - SOCKS proxies are not supported; no FTP/SFTP.

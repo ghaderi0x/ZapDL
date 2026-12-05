@@ -61,15 +61,19 @@ bool looksLikeDownloadUrl(String text) {
 
 String? parseContentDisposition(String? header) {
   if (header == null) return null;
-  final star = RegExp(r"filename\*\s*=\s*([^']*)'[^']*'([^;]+)", caseSensitive: false)
-      .firstMatch(header);
+  final star = RegExp(
+    r"filename\*\s*=\s*([^']*)'[^']*'([^;]+)",
+    caseSensitive: false,
+  ).firstMatch(header);
   if (star != null) {
     try {
       return Uri.decodeComponent(star.group(2)!.trim());
     } catch (_) {}
   }
-  final plain =
-      RegExp(r'filename\s*=\s*"?([^";]+)"?', caseSensitive: false).firstMatch(header);
+  final plain = RegExp(
+    r'filename\s*=\s*"?([^";]+)"?',
+    caseSensitive: false,
+  ).firstMatch(header);
   return plain?.group(1)?.trim();
 }
 
@@ -86,7 +90,11 @@ Future<ProbeResult> probeUrl(
   final uri = parseDownloadUri(url);
   HttpClient? client;
   try {
-    client = createHttpClient(connectTimeout: connectTimeout, proxy: proxy);
+    client = createHttpClient(
+      connectTimeout: connectTimeout,
+      proxy: proxy,
+      rawBody: true,
+    );
     final opened = await openGet(
       client,
       uri,
@@ -115,8 +123,9 @@ Future<ProbeResult> probeUrl(
 
     final finalUri = opened.uri;
 
-    final dispositionName =
-        parseContentDisposition(response.headers.value('content-disposition'));
+    final dispositionName = parseContentDisposition(
+      response.headers.value('content-disposition'),
+    );
     String urlName = '';
     if (finalUri.pathSegments.isNotEmpty) {
       try {
@@ -173,4 +182,5 @@ List<Segment> planSegments({
   ];
 }
 
-String partFileName(String partsDir, int index) => p.join(partsDir, 'part$index');
+String partFileName(String partsDir, int index) =>
+    p.join(partsDir, 'part$index');

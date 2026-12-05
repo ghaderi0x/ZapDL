@@ -32,7 +32,8 @@ MediaInfo parseRedditJson(String body, String pageUrl) {
   }
   Map<String, dynamic>? post;
   if (decoded is List && decoded.isNotEmpty) {
-    final children = ((decoded.first as Map)['data'] as Map?)?['children'] as List?;
+    final children =
+        ((decoded.first as Map)['data'] as Map?)?['children'] as List?;
     if (children != null && children.isNotEmpty) {
       post = ((children.first as Map)['data'] as Map).cast<String, dynamic>();
     }
@@ -42,31 +43,39 @@ MediaInfo parseRedditJson(String body, String pageUrl) {
   final title = (post['title'] as String?) ?? 'Reddit post';
   final formats = <MediaFormat>[];
   final secure = (post['secure_media'] as Map?) ?? (post['media'] as Map?);
-  final rv = (secure?['reddit_video'] as Map?) ??
+  final rv =
+      (secure?['reddit_video'] as Map?) ??
       (((post['preview'] as Map?)?['reddit_video_preview']) as Map?);
   if (rv != null && rv['fallback_url'] is String) {
     final video = (rv['fallback_url'] as String).split('?').first;
     final height = rv['height'];
     final hasSound = rv['has_audio'] != false && rv['is_gif'] != true;
-    formats.add(MediaFormat(
-      id: 'video',
-      url: video,
-      label: height == null ? 'Video mp4' : '${height}p mp4',
-      extension: 'mp4',
-      hasAudio: false,
-      note: hasSound ? 'videoOnlyNoSound' : null,
-    ));
+    formats.add(
+      MediaFormat(
+        id: 'video',
+        url: video,
+        label: height == null ? 'Video mp4' : '${height}p mp4',
+        extension: 'mp4',
+        hasAudio: false,
+        note: hasSound ? 'videoOnlyNoSound' : null,
+      ),
+    );
     if (hasSound) {
       // Reddit serves sound as a separate file next to the video.
-      final audio = video.replaceFirst(RegExp(r'DASH_\d+\.mp4'), 'DASH_AUDIO_128.mp4');
+      final audio = video.replaceFirst(
+        RegExp(r'DASH_\d+\.mp4'),
+        'DASH_AUDIO_128.mp4',
+      );
       if (audio != video) {
-        formats.add(MediaFormat(
-          id: 'audio',
-          url: audio,
-          label: 'Audio',
-          extension: 'mp4',
-          hasVideo: false,
-        ));
+        formats.add(
+          MediaFormat(
+            id: 'audio',
+            url: audio,
+            label: 'Audio',
+            extension: 'mp4',
+            hasVideo: false,
+          ),
+        );
       }
     }
   }
@@ -81,34 +90,40 @@ MediaInfo parseRedditJson(String body, String pageUrl) {
       if (u == null) continue;
       i++;
       final url = _unescapeHtml(u);
-      formats.add(MediaFormat(
-        id: 'img$i',
-        url: url,
-        label: 'Image $i',
-        extension: _extFromUrl(url, 'jpg'),
-        hasVideo: false,
-        hasAudio: false,
-        isImage: true,
-      ));
+      formats.add(
+        MediaFormat(
+          id: 'img$i',
+          url: url,
+          label: 'Image $i',
+          extension: _extFromUrl(url, 'jpg'),
+          hasVideo: false,
+          hasAudio: false,
+          isImage: true,
+        ),
+      );
     }
   } else {
     final direct = post['url_overridden_by_dest'] as String?;
     if (direct != null &&
-        RegExp(r'^https://(i\.redd\.it|preview\.redd\.it|i\.imgur\.com)/').hasMatch(direct)) {
+        RegExp(r'^https://(i\.redd\.it|preview\.redd\.it|i\.imgur\.com)/')
+            .hasMatch(direct)) {
       final url = _unescapeHtml(direct);
-      formats.add(MediaFormat(
-        id: 'image',
-        url: url,
-        label: 'Image',
-        extension: _extFromUrl(url, 'jpg'),
-        hasVideo: false,
-        hasAudio: false,
-        isImage: true,
-      ));
+      formats.add(
+        MediaFormat(
+          id: 'image',
+          url: url,
+          label: 'Image',
+          extension: _extFromUrl(url, 'jpg'),
+          hasVideo: false,
+          hasAudio: false,
+          isImage: true,
+        ),
+      );
     }
   }
 
-  if (formats.isEmpty) throw const MediaException('notFound', 'no media in post');
+  if (formats.isEmpty)
+    throw const MediaException('notFound', 'no media in post');
   final thumb = post['thumbnail'] as String?;
   return MediaInfo(
     platform: 'Reddit',
@@ -130,12 +145,14 @@ MediaInfo parseTelegramEmbed(String html, String pageUrl) {
   for (final m in RegExp(r'<video[^>]*\ssrc="([^"]+)"').allMatches(html)) {
     n++;
     final url = _unescapeHtml(m.group(1)!);
-    formats.add(MediaFormat(
-      id: 'video$n',
-      url: url,
-      label: n == 1 ? 'Video' : 'Video $n',
-      extension: _extFromUrl(url, 'mp4'),
-    ));
+    formats.add(
+      MediaFormat(
+        id: 'video$n',
+        url: url,
+        label: n == 1 ? 'Video' : 'Video $n',
+        extension: _extFromUrl(url, 'mp4'),
+      ),
+    );
   }
   n = 0;
   for (final m in RegExp(
@@ -143,26 +160,37 @@ MediaInfo parseTelegramEmbed(String html, String pageUrl) {
   ).allMatches(html)) {
     n++;
     final url = _unescapeHtml(m.group(1)!);
-    formats.add(MediaFormat(
-      id: 'photo$n',
-      url: url,
-      label: 'Photo $n',
-      extension: _extFromUrl(url, 'jpg'),
-      hasVideo: false,
-      hasAudio: false,
-      isImage: true,
-    ));
+    formats.add(
+      MediaFormat(
+        id: 'photo$n',
+        url: url,
+        label: 'Photo $n',
+        extension: _extFromUrl(url, 'jpg'),
+        hasVideo: false,
+        hasAudio: false,
+        isImage: true,
+      ),
+    );
   }
-  if (formats.isEmpty) throw const MediaException('notFound', 'no media in embed');
-  final text = RegExp(r'tgme_widget_message_text[^>]*>(.*?)</div>', dotAll: true)
-      .firstMatch(html)
-      ?.group(1);
+  if (formats.isEmpty)
+    throw const MediaException('notFound', 'no media in embed');
+  final text = RegExp(
+    r'tgme_widget_message_text[^>]*>(.*?)</div>',
+    dotAll: true,
+  ).firstMatch(html)?.group(1);
   final title = text == null
       ? 'Telegram post'
-      : _unescapeHtml(text.replaceAll(RegExp(r'<[^>]*>'), ' ').replaceAll(RegExp(r'\s+'), ' ').trim());
+      : _unescapeHtml(
+          text
+              .replaceAll(RegExp(r'<[^>]*>'), ' ')
+              .replaceAll(RegExp(r'\s+'), ' ')
+              .trim(),
+        );
   return MediaInfo(
     platform: 'Telegram',
-    title: title.isEmpty ? 'Telegram post' : (title.length > 80 ? title.substring(0, 80) : title),
+    title: title.isEmpty
+        ? 'Telegram post'
+        : (title.length > 80 ? title.substring(0, 80) : title),
     sourcePage: pageUrl,
     formats: formats,
   );
@@ -202,41 +230,53 @@ MediaInfo parseOpenGraph(String html, String pageUrl) {
     final ext = _extFromUrl(url, 'mp4');
     // Embedded players (html pages) are not files.
     if (const {'html', 'htm', 'php', 'aspx'}.contains(ext)) return;
-    formats.add(MediaFormat(
-      id: 'v${formats.length + 1}',
-      url: url,
-      label: 'Video $ext',
-      extension: ext,
-    ));
+    formats.add(
+      MediaFormat(
+        id: 'v${formats.length + 1}',
+        url: url,
+        label: 'Video $ext',
+        extension: ext,
+      ),
+    );
   }
 
   addVideo(_meta(html, ['og:video:secure_url', 'og:video:url', 'og:video']));
   addVideo(_meta(html, ['twitter:player:stream']));
-  for (final m in RegExp(r"""<(?:video|source)[^>]*\ssrc=["']([^"']+)["']""", caseSensitive: false)
-      .allMatches(html)) {
+  for (final m in RegExp(
+    r"""<(?:video|source)[^>]*\ssrc=["']([^"']+)["']""",
+    caseSensitive: false,
+  ).allMatches(html)) {
     addVideo(m.group(1));
   }
 
-  final image = _meta(html, ['og:image:secure_url', 'og:image', 'twitter:image']);
+  final image = _meta(html, [
+    'og:image:secure_url',
+    'og:image',
+    'twitter:image',
+  ]);
   if (formats.isEmpty && image != null) {
     final url = abs(image);
-    formats.add(MediaFormat(
-      id: 'image',
-      url: url,
-      label: 'Image',
-      extension: _extFromUrl(url, 'jpg'),
-      hasVideo: false,
-      hasAudio: false,
-      isImage: true,
-    ));
+    formats.add(
+      MediaFormat(
+        id: 'image',
+        url: url,
+        label: 'Image',
+        extension: _extFromUrl(url, 'jpg'),
+        hasVideo: false,
+        hasAudio: false,
+        isImage: true,
+      ),
+    );
   }
   if (formats.isEmpty) throw const MediaException('unsupported');
 
-  final title = _meta(html, ['og:title', 'twitter:title']) ??
-      RegExp(r'<title[^>]*>(.*?)</title>', caseSensitive: false, dotAll: true)
-          .firstMatch(html)
-          ?.group(1)
-          ?.trim() ??
+  final title =
+      _meta(html, ['og:title', 'twitter:title']) ??
+      RegExp(
+        r'<title[^>]*>(.*?)</title>',
+        caseSensitive: false,
+        dotAll: true,
+      ).firstMatch(html)?.group(1)?.trim() ??
       base.host;
   return MediaInfo(
     platform: base.host,
@@ -277,21 +317,27 @@ MediaInfo parseYtDlpJson(String body, String pageUrl) {
         e.key.toString(): e.value.toString(),
     };
     headers.removeWhere((k, _) => k.toLowerCase() == 'accept-encoding');
-    out.add(MediaFormat(
-      id: (f['format_id'] ?? '${out.length}').toString(),
-      url: url,
-      label: hasV ? '${height ?? '?'}p $ext' : 'Audio ${f['abr'] == null ? '' : '${(f['abr'] as num).round()} kbps '}$ext'.trim(),
-      extension: ext,
-      sizeBytes: size is num ? size.toInt() : null,
-      hasVideo: hasV,
-      hasAudio: hasA,
-      headers: headers,
-      note: (hasV && !hasA) ? 'videoOnlyNoSound' : null,
-    ));
+    out.add(
+      MediaFormat(
+        id: (f['format_id'] ?? '${out.length}').toString(),
+        url: url,
+        label: hasV
+            ? '${height ?? '?'}p $ext'
+            : 'Audio ${f['abr'] == null ? '' : '${(f['abr'] as num).round()} kbps '}$ext'
+                  .trim(),
+        extension: ext,
+        sizeBytes: size is num ? size.toInt() : null,
+        hasVideo: hasV,
+        hasAudio: hasA,
+        headers: headers,
+        note: (hasV && !hasA) ? 'videoOnlyNoSound' : null,
+      ),
+    );
   }
   if (out.isEmpty) throw const MediaException('notFound', 'no direct formats');
   // Best first: muxed by height, then the rest.
-  int h(MediaFormat f) => int.tryParse(RegExp(r'^(\d+)p').firstMatch(f.label)?.group(1) ?? '') ?? 0;
+  int h(MediaFormat f) =>
+      int.tryParse(RegExp(r'^(\d+)p').firstMatch(f.label)?.group(1) ?? '') ?? 0;
   out.sort((a, b) {
     final am = a.hasVideo && a.hasAudio ? 1 : 0;
     final bm = b.hasVideo && b.hasAudio ? 1 : 0;

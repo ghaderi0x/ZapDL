@@ -89,13 +89,13 @@ BEGIN
     BEGIN
         BLOCK "040904e4"
         BEGIN
-            VALUE "CompanyName", "com.uniqueone" "\0"
-            VALUE "FileDescription", "zapdl" "\0"
+            VALUE "CompanyName", "A.M Ghaderi" "\0"
+            VALUE "FileDescription", "ZapDL - Download Manager" "\0"
             VALUE "FileVersion", VERSION_AS_STRING "\0"
-            VALUE "InternalName", "zapdl" "\0"
-            VALUE "LegalCopyright", "Copyright (C) 2026 com.uniqueone. All rights reserved." "\0"
+            VALUE "InternalName", "ZapDL" "\0"
+            VALUE "LegalCopyright", "Copyright (C) 2026 A.M Ghaderi. MIT License." "\0"
             VALUE "OriginalFilename", "zapdl.exe" "\0"
-            VALUE "ProductName", "zapdl" "\0"
+            VALUE "ProductName", "ZapDL" "\0"
             VALUE "ProductVersion", VERSION_AS_STRING "\0"
         END
     END

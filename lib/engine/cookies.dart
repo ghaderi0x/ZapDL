@@ -38,17 +38,19 @@ List<NetscapeCookie> parseNetscapeCookies(String text) {
     if (f.length < 7) f = line.split(RegExp(r'\s+'));
     if (f.length < 7) continue;
     final exp = int.tryParse(f[4]) ?? 0;
-    out.add(NetscapeCookie(
-      domain: f[0].toLowerCase(),
-      includeSubdomains: f[1].toUpperCase() == 'TRUE',
-      path: f[2].isEmpty ? '/' : f[2],
-      secure: f[3].toUpperCase() == 'TRUE',
-      expires: exp <= 0
-          ? null
-          : DateTime.fromMillisecondsSinceEpoch(exp * 1000, isUtc: true),
-      name: f[5],
-      value: f.sublist(6).join(' '),
-    ));
+    out.add(
+      NetscapeCookie(
+        domain: f[0].toLowerCase(),
+        includeSubdomains: f[1].toUpperCase() == 'TRUE',
+        path: f[2].isEmpty ? '/' : f[2],
+        secure: f[3].toUpperCase() == 'TRUE',
+        expires: exp <= 0
+            ? null
+            : DateTime.fromMillisecondsSinceEpoch(exp * 1000, isUtc: true),
+        name: f[5],
+        value: f.sublist(6).join(' '),
+      ),
+    );
   }
   return out;
 }
@@ -70,7 +72,11 @@ bool _pathMatches(String cookiePath, String requestPath) {
 
 /// Builds a `Cookie` header value for [uri] from [cookies], honoring domain,
 /// path, Secure and expiry. Returns null when nothing applies.
-String? cookieHeaderFor(Uri uri, List<NetscapeCookie> cookies, {DateTime? now}) {
+String? cookieHeaderFor(
+  Uri uri,
+  List<NetscapeCookie> cookies, {
+  DateTime? now,
+}) {
   final t = (now ?? DateTime.now()).toUtc();
   final parts = <String>[];
   for (final c in cookies) {
@@ -95,7 +101,10 @@ String? cookieHeaderFromInput(String input, Uri uri, {DateTime? now}) {
   }
   var raw = text.replaceFirst(RegExp(r'^cookie:\s*', caseSensitive: false), '');
   if (raw.contains(RegExp(r'[\r\n\x00]'))) {
-    throw const DownloadFailure(DownloadErrorCode.invalidHeader, detail: 'cookie');
+    throw const DownloadFailure(
+      DownloadErrorCode.invalidHeader,
+      detail: 'cookie',
+    );
   }
   raw = raw.trim();
   return raw.isEmpty ? null : raw;

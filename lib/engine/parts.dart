@@ -27,11 +27,21 @@ String? nextPartUrl(String url, {int by = 1}) {
   final words = _partWord.allMatches(last).toList();
   if (words.isNotEmpty) {
     final m = words.last;
-    changed = last.replaceRange(m.start, m.end, '${m.group(1)}${_increment(m.group(2)!, by)}');
+    changed = last.replaceRange(
+      m.start,
+      m.end,
+      '${m.group(1)}${_increment(m.group(2)!, by)}',
+    );
   } else if (_numericExt.hasMatch(last)) {
-    changed = last.replaceFirstMapped(_numericExt, (m) => '.${_increment(m.group(1)!, by)}');
+    changed = last.replaceFirstMapped(
+      _numericExt,
+      (m) => '.${_increment(m.group(1)!, by)}',
+    );
   } else if (_zipSplit.hasMatch(last)) {
-    changed = last.replaceFirstMapped(_zipSplit, (m) => '.z${_increment(m.group(1)!, by)}');
+    changed = last.replaceFirstMapped(
+      _zipSplit,
+      (m) => '.z${_increment(m.group(1)!, by)}',
+    );
   }
   if (changed == null) return null;
   segments[segments.length - 1] = changed;

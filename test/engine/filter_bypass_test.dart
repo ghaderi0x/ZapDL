@@ -11,12 +11,15 @@ class _FixedResolver extends DohResolver {
   _FixedResolver(this.ip);
   final String ip;
   @override
-  Future<List<InternetAddress>> resolve(String host) async => [InternetAddress(ip)];
+  Future<List<InternetAddress>> resolve(String host) async => [
+    InternetAddress(ip),
+  ];
 }
 
 void main() {
   test('parseDohJson keeps only IPv4 A records', () {
-    const body = '{"Status":0,"Answer":['
+    const body =
+        '{"Status":0,"Answer":['
         '{"name":"a.com","type":5,"data":"b.com."},'
         '{"name":"b.com","type":1,"data":"93.184.216.34"},'
         '{"name":"b.com","type":28,"data":"2606::1"}]}';
@@ -30,7 +33,12 @@ void main() {
   });
 
   test('splitHandshake splits TLS hellos and keeps the bytes', () {
-    final data = Uint8List.fromList([0x16, 0x03, 0x01, ...List.generate(400, (i) => i % 256)]);
+    final data = Uint8List.fromList([
+      0x16,
+      0x03,
+      0x01,
+      ...List.generate(400, (i) => i % 256),
+    ]);
     final parts = splitHandshake(data, random: Random(1));
     expect(parts.length, greaterThan(3));
     expect(parts.expand((e) => e).toList(), data);
@@ -60,9 +68,15 @@ void main() {
       await FilterBypass.stop();
       await echo.close();
     });
-    expect(FilterBypass.forUri(Uri.parse('https://x.test')), startsWith('PROXY 127.0.0.1:'));
+    expect(
+      FilterBypass.forUri(Uri.parse('https://x.test')),
+      startsWith('PROXY 127.0.0.1:'),
+    );
 
-    final c = await Socket.connect(InternetAddress.loopbackIPv4, FilterBypass.port!);
+    final c = await Socket.connect(
+      InternetAddress.loopbackIPv4,
+      FilterBypass.port!,
+    );
     final reply = StringBuffer();
     final got = Completer<List<int>>();
     final buf = <int>[];
@@ -71,11 +85,17 @@ void main() {
       final text = latin1.decode(buf);
       if (text.contains('\r\n\r\n') && !reply.isNotEmpty) reply.write('ok');
       final hello = [0x16, 0x03, 0x01, ...List.filled(250, 7)];
-      if (reply.isNotEmpty && !got.isCompleted && buf.length >= 39 + hello.length) {
+      if (reply.isNotEmpty &&
+          !got.isCompleted &&
+          buf.length >= 39 + hello.length) {
         got.complete(buf);
       }
     });
-    c.add(ascii.encode('CONNECT x.test:${echo.port} HTTP/1.1\r\nHost: x.test\r\n\r\n'));
+    c.add(
+      ascii.encode(
+        'CONNECT x.test:${echo.port} HTTP/1.1\r\nHost: x.test\r\n\r\n',
+      ),
+    );
     await Future<void>.delayed(const Duration(milliseconds: 200));
     final hello = [0x16, 0x03, 0x01, ...List.filled(250, 7)];
     c.add(hello);

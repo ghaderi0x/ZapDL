@@ -69,7 +69,8 @@ Future<String> postJson(
     final res = await req.close().timeout(timeout);
     if (res.statusCode == 429) throw const MediaException('blocked');
     if (res.statusCode == 403) throw const MediaException('blocked');
-    if (res.statusCode != 200) throw MediaException('network', '${res.statusCode}');
+    if (res.statusCode != 200)
+      throw MediaException('network', '${res.statusCode}');
     final bytes = <int>[];
     await for (final chunk in res.timeout(timeout)) {
       bytes.addAll(chunk);

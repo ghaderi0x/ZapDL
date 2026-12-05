@@ -96,10 +96,10 @@ class Segment {
   Map<String, dynamic> toJson() => {'s': start, 'e': end, 'r': received};
 
   factory Segment.fromJson(Map<String, dynamic> j) => Segment(
-        start: (j['s'] as num).toInt(),
-        end: (j['e'] as num).toInt(),
-        received: (j['r'] as num? ?? 0).toInt(),
-      );
+    start: (j['s'] as num).toInt(),
+    end: (j['e'] as num).toInt(),
+    received: (j['r'] as num? ?? 0).toInt(),
+  );
 }
 
 class DownloadTask {
@@ -131,10 +131,10 @@ class DownloadTask {
     this.groupId,
     this.groupOrder = 0,
     this.autoNext = false,
-  })  : createdAt = createdAt ?? DateTime.now(),
-        segments = segments ?? <Segment>[],
-        headers = headers ?? <String, String>{},
-        secretHeaders = secretHeaders ?? <String, String>{};
+  }) : createdAt = createdAt ?? DateTime.now(),
+       segments = segments ?? <Segment>[],
+       headers = headers ?? <String, String>{},
+       secretHeaders = secretHeaders ?? <String, String>{};
 
   final String id;
   final String url;
@@ -194,7 +194,9 @@ class DownloadTask {
   }
 
   int? get etaSeconds {
-    if (status != DownloadStatus.downloading || speedBps < 1 || totalBytes <= 0) {
+    if (status != DownloadStatus.downloading ||
+        speedBps < 1 ||
+        totalBytes <= 0) {
       return null;
     }
     return ((totalBytes - receivedBytes) / speedBps).ceil();
@@ -206,62 +208,62 @@ class DownloadTask {
       status == DownloadStatus.canceled;
 
   DownloadTask copy() => DownloadTask(
-        id: id,
-        url: url,
-        fileName: fileName,
-        directory: directory,
-        totalBytes: totalBytes,
-        receivedBytes: receivedBytes,
-        status: status,
-        errorCode: errorCode,
-        errorDetail: errorDetail,
-        needsRestart: needsRestart,
-        etag: etag,
-        lastModified: lastModified,
-        mimeType: mimeType,
-        rangeSupported: rangeSupported,
-        connections: connections,
-        priority: priority,
-        createdAt: createdAt,
-        completedAt: completedAt,
-        segments: segments.map((s) => s.copy()).toList(),
-        speedBps: speedBps,
-        headers: Map.of(headers),
-        secretHeaders: Map.of(secretHeaders),
-        scheduledAt: scheduledAt,
-        sourcePage: sourcePage,
-        groupId: groupId,
-        groupOrder: groupOrder,
-        autoNext: autoNext,
-      )..fileMissing = fileMissing;
+    id: id,
+    url: url,
+    fileName: fileName,
+    directory: directory,
+    totalBytes: totalBytes,
+    receivedBytes: receivedBytes,
+    status: status,
+    errorCode: errorCode,
+    errorDetail: errorDetail,
+    needsRestart: needsRestart,
+    etag: etag,
+    lastModified: lastModified,
+    mimeType: mimeType,
+    rangeSupported: rangeSupported,
+    connections: connections,
+    priority: priority,
+    createdAt: createdAt,
+    completedAt: completedAt,
+    segments: segments.map((s) => s.copy()).toList(),
+    speedBps: speedBps,
+    headers: Map.of(headers),
+    secretHeaders: Map.of(secretHeaders),
+    scheduledAt: scheduledAt,
+    sourcePage: sourcePage,
+    groupId: groupId,
+    groupOrder: groupOrder,
+    autoNext: autoNext,
+  )..fileMissing = fileMissing;
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'url': url,
-        'fileName': fileName,
-        'directory': directory,
-        'totalBytes': totalBytes,
-        'receivedBytes': receivedBytes,
-        'status': status.name,
-        'errorCode': errorCode?.name,
-        'errorDetail': errorDetail,
-        'needsRestart': needsRestart,
-        'etag': etag,
-        'lastModified': lastModified,
-        'mimeType': mimeType,
-        'rangeSupported': rangeSupported,
-        'connections': connections,
-        'priority': priority,
-        'createdAt': createdAt.toIso8601String(),
-        'completedAt': completedAt?.toIso8601String(),
-        'segments': segments.map((s) => s.toJson()).toList(),
-        'headers': headers,
-        'scheduledAt': scheduledAt?.toIso8601String(),
-        'sourcePage': sourcePage,
-        'groupId': groupId,
-        'groupOrder': groupOrder,
-        'autoNext': autoNext,
-      };
+    'id': id,
+    'url': url,
+    'fileName': fileName,
+    'directory': directory,
+    'totalBytes': totalBytes,
+    'receivedBytes': receivedBytes,
+    'status': status.name,
+    'errorCode': errorCode?.name,
+    'errorDetail': errorDetail,
+    'needsRestart': needsRestart,
+    'etag': etag,
+    'lastModified': lastModified,
+    'mimeType': mimeType,
+    'rangeSupported': rangeSupported,
+    'connections': connections,
+    'priority': priority,
+    'createdAt': createdAt.toIso8601String(),
+    'completedAt': completedAt?.toIso8601String(),
+    'segments': segments.map((s) => s.toJson()).toList(),
+    'headers': headers,
+    'scheduledAt': scheduledAt?.toIso8601String(),
+    'sourcePage': sourcePage,
+    'groupId': groupId,
+    'groupOrder': groupOrder,
+    'autoNext': autoNext,
+  };
 
   factory DownloadTask.fromJson(Map<String, dynamic> j) {
     DownloadStatus status = DownloadStatus.values.firstWhere(

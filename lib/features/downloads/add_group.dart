@@ -19,17 +19,20 @@ Future<void> showAddGroup(
 }) {
   final wide = MediaQuery.sizeOf(context).width >= 640;
   Widget form() => MultiBlocProvider(
-        providers: [
-          BlocProvider.value(value: downloads),
-          BlocProvider.value(value: settings),
-        ],
-        child: AddGroupForm(initialText: initialText),
-      );
+    providers: [
+      BlocProvider.value(value: downloads),
+      BlocProvider.value(value: settings),
+    ],
+    child: AddGroupForm(initialText: initialText),
+  );
   if (wide) {
     return showDialog<void>(
       context: context,
       builder: (_) => Dialog(
-        child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 560), child: form()),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 560),
+          child: form(),
+        ),
       ),
     );
   }
@@ -53,8 +56,9 @@ class AddGroupForm extends StatefulWidget {
 }
 
 class _AddGroupFormState extends State<AddGroupForm> {
-  late final TextEditingController _text =
-      TextEditingController(text: widget.initialText ?? '');
+  late final TextEditingController _text = TextEditingController(
+    text: widget.initialText ?? '',
+  );
   String? _dir;
   bool _autoNext = false;
   bool _busy = false;
@@ -73,9 +77,9 @@ class _AddGroupFormState extends State<AddGroupForm> {
   }
 
   List<String> get _links => [
-        for (final line in _text.text.split(RegExp(r'[\r\n]+')))
-          if (looksLikeDownloadUrl(line)) line.trim(),
-      ];
+    for (final line in _text.text.split(RegExp(r'[\r\n]+')))
+      if (looksLikeDownloadUrl(line)) line.trim(),
+  ];
 
   Future<void> _pickFolder() async {
     final dir = await FilePicker.platform.getDirectoryPath();
@@ -92,11 +96,15 @@ class _AddGroupFormState extends State<AddGroupForm> {
     setState(() => _busy = true);
     final r = await cubit.addGroup(links, _dir!, autoNext: _autoNext);
     navigator.pop();
-    messenger.showSnackBar(SnackBar(
-      content: Text(r.failed == 0
-          ? l.bulkAdded(r.added)
-          : '${l.bulkAdded(r.added)} · ${l.bulkFailed(r.failed)}'),
-    ));
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(
+          r.failed == 0
+              ? l.bulkAdded(r.added)
+              : '${l.bulkAdded(r.added)} · ${l.bulkFailed(r.failed)}',
+        ),
+      ),
+    );
   }
 
   @override
@@ -112,7 +120,10 @@ class _AddGroupFormState extends State<AddGroupForm> {
         children: [
           Text(l.addGroup, style: Theme.of(context).textTheme.titleLarge),
           const SizedBox(height: 4),
-          Text(l.addGroupOrderInfo, style: Theme.of(context).textTheme.bodySmall),
+          Text(
+            l.addGroupOrderInfo,
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
           const SizedBox(height: 12),
           TextField(
             controller: _text,
@@ -128,30 +139,45 @@ class _AddGroupFormState extends State<AddGroupForm> {
             value: _autoNext,
             onChanged: (v) => setState(() => _autoNext = v),
             title: Text(l.addAutoNext),
-            subtitle: Text(looksPart ? l.addAutoNextSuggest : l.addAutoNextHelp),
+            subtitle: Text(
+              looksPart ? l.addAutoNextSuggest : l.addAutoNextHelp,
+            ),
           ),
-          Row(children: [
-            Expanded(
-              child: Text('${l.addSaveTo}: $_dir',
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  '${l.addSaveTo}: $_dir',
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context).textTheme.bodySmall),
-            ),
-            if (isDesktopPlatform)
-              TextButton(onPressed: _pickFolder, child: Text(l.actionChange)),
-          ]),
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+              ),
+              if (isDesktopPlatform)
+                TextButton(onPressed: _pickFolder, child: Text(l.actionChange)),
+            ],
+          ),
           const SizedBox(height: 12),
-          Row(mainAxisAlignment: MainAxisAlignment.end, children: [
-            TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(l.actionClose)),
-            const SizedBox(width: 8),
-            FilledButton(
-              onPressed: (_busy || links.isEmpty) ? null : _add,
-              child: _busy
-                  ? const SizedBox(
-                      width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
-                  : Text('${l.actionAdd} (${links.length})'),
-            ),
-          ]),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.end,
+            children: [
+              TextButton(
+                onPressed: () => Navigator.of(context).pop(),
+                child: Text(l.actionClose),
+              ),
+              const SizedBox(width: 8),
+              FilledButton(
+                onPressed: (_busy || links.isEmpty) ? null : _add,
+                child: _busy
+                    ? const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : Text('${l.actionAdd} (${links.length})'),
+              ),
+            ],
+          ),
         ],
       ),
     );

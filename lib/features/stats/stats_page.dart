@@ -19,9 +19,12 @@ class StatsPage extends StatelessWidget {
 
     return BlocBuilder<DownloadsCubit, DownloadsState>(
       builder: (context, state) {
-        final completed =
-            state.tasks.where((t) => t.status == DownloadStatus.completed).toList();
-        final failed = state.tasks.where((t) => t.status == DownloadStatus.failed).length;
+        final completed = state.tasks
+            .where((t) => t.status == DownloadStatus.completed)
+            .toList();
+        final failed = state.tasks
+            .where((t) => t.status == DownloadStatus.failed)
+            .length;
         final totalBytes = completed.fold<int>(
           0,
           (a, t) => a + (t.totalBytes > 0 ? t.totalBytes : t.receivedBytes),
@@ -31,16 +34,26 @@ class StatsPage extends StatelessWidget {
         final today = DateTime.now();
         final days = List.generate(
           7,
-          (i) => DateTime(today.year, today.month, today.day).subtract(Duration(days: 6 - i)),
+          (i) => DateTime(
+            today.year,
+            today.month,
+            today.day,
+          ).subtract(Duration(days: 6 - i)),
         );
         final perDay = <int>[
           for (final d in days)
             completed
                 .where((t) {
                   final c = t.completedAt;
-                  return c != null && c.year == d.year && c.month == d.month && c.day == d.day;
+                  return c != null &&
+                      c.year == d.year &&
+                      c.month == d.month &&
+                      c.day == d.day;
                 })
-                .fold<int>(0, (a, t) => a + (t.totalBytes > 0 ? t.totalBytes : 0)),
+                .fold<int>(
+                  0,
+                  (a, t) => a + (t.totalBytes > 0 ? t.totalBytes : 0),
+                ),
         ];
         final maxDay = perDay.fold<int>(0, (a, b) => a > b ? a : b);
 
@@ -77,7 +90,10 @@ class StatsPage extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(l.statsLast7, style: Theme.of(context).textTheme.titleMedium),
+                  Text(
+                    l.statsLast7,
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
                   const SizedBox(height: 16),
                   SizedBox(
                     height: 160,
@@ -87,7 +103,9 @@ class StatsPage extends StatelessWidget {
                         for (var i = 0; i < 7; i++)
                           Expanded(
                             child: Padding(
-                              padding: const EdgeInsets.symmetric(horizontal: 4),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 4,
+                              ),
                               child: Column(
                                 mainAxisAlignment: MainAxisAlignment.end,
                                 children: [
@@ -99,7 +117,9 @@ class StatsPage extends StatelessWidget {
                                           : 6 + 110 * (perDay[i] / maxDay),
                                       decoration: BoxDecoration(
                                         // Today's bar is highlighted (ref R4).
-                                        color: i == 6 ? z.accent : z.accentContainer,
+                                        color: i == 6
+                                            ? z.accent
+                                            : z.accentContainer,
                                         borderRadius: BorderRadius.circular(8),
                                       ),
                                     ),
@@ -107,7 +127,9 @@ class StatsPage extends StatelessWidget {
                                   const SizedBox(height: 6),
                                   Text(
                                     formatDayShort(days[i], locale),
-                                    style: Theme.of(context).textTheme.labelSmall,
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .labelSmall,
                                   ),
                                 ],
                               ),
@@ -144,20 +166,22 @@ class _StatCard extends StatelessWidget {
     return SizedBox(
       width: 220,
       child: ZapCard(
-        child: Row(children: [
-          IconTile(icon: icon, color: color),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(label, style: Theme.of(context).textTheme.bodySmall),
-                const SizedBox(height: 2),
-                Text(value, style: Theme.of(context).textTheme.titleLarge),
-              ],
+        child: Row(
+          children: [
+            IconTile(icon: icon, color: color),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(label, style: Theme.of(context).textTheme.bodySmall),
+                  const SizedBox(height: 2),
+                  Text(value, style: Theme.of(context).textTheme.titleLarge),
+                ],
+              ),
             ),
-          ),
-        ]),
+          ],
+        ),
       ),
     );
   }

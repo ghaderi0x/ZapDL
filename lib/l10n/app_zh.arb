@@ -76,6 +76,9 @@
       }
     }
   },
+  "confirmOpenTitle": "要打开此文件吗？",
+  "confirmOpenBody": "“{name}”是程序或脚本，打开它会在你的电脑上运行代码。仅在信任其来源时继续。",
+  "actionOpenAnyway": "仍然打开",
   "clipboardLinkFound": "已复制一个链接。要添加到 ZapDL 吗？",
   "linkCopied": "链接已复制",
   "settingsAppearance": "外观",
@@ -348,6 +351,6 @@
   "settingsSortFoldersHelp": "视频、音乐、图片、文档、压缩包和程序会分别放入下载文件夹内的独立文件夹。",
   "filterBypassTitle": "无需 VPN 访问被过滤的网站",
   "filterBypassDesc": "使用加密 DNS 并拆分连接开头，使按域名过滤的系统可能无法识别。默认关闭。",
-  "filterBypassNote": "这不是 VPN：它不会对运营商隐藏任何内容，无法绕过按 IP 地址的封锁（如部分 Telegram 服务器），且仅对部分运营商有效。可以试用，无效请关闭。",
+  "filterBypassNote": "这不是 VPN：它不会对运营商隐藏任何内容，无法绕过按 IP 地址的封锁（如部分 Telegram 服务器），且仅对部分运营商有效。可以试用，无效请关闭。开启期间，域名会通过 Cloudflare 和 Google 的 DNS 查询。",
   "mediaErrDrm": "Spotify 的音频流经过加密（DRM），ZapDL 无法从 Spotify 下载。请改用 SoundCloud、YouTube 或您自己的文件。"
 }

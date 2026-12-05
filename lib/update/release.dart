@@ -56,19 +56,23 @@ class ReleaseInfo {
       final url = a['browser_download_url'] as String?;
       if (name == null || url == null) continue;
       final digest = a['digest'] as String?;
-      assets.add(ReleaseAsset(
-        name: name,
-        url: url,
-        size: (a['size'] as num? ?? 0).toInt(),
-        sha256: (digest != null && digest.startsWith('sha256:'))
-            ? digest.substring(7).toLowerCase()
-            : null,
-      ));
+      assets.add(
+        ReleaseAsset(
+          name: name,
+          url: url,
+          size: (a['size'] as num? ?? 0).toInt(),
+          sha256: (digest != null && digest.startsWith('sha256:'))
+              ? digest.substring(7).toLowerCase()
+              : null,
+        ),
+      );
     }
     return ReleaseInfo(
       tag: tag,
       version: v,
-      name: (j['name'] as String?)?.trim().isNotEmpty == true ? j['name'] as String : tag,
+      name: (j['name'] as String?)?.trim().isNotEmpty == true
+          ? j['name'] as String
+          : tag,
       notes: (j['body'] as String?) ?? '',
       pageUrl: (j['html_url'] as String?) ?? '',
       prerelease: j['prerelease'] == true || v.isPrerelease,
@@ -79,7 +83,10 @@ class ReleaseInfo {
 
   /// Picks the newest release from a decoded GitHub response: either one
   /// release object (`/releases/latest`) or a list (`/releases`).
-  static ReleaseInfo? newestFrom(Object? decoded, {required bool includePrereleases}) {
+  static ReleaseInfo? newestFrom(
+    Object? decoded, {
+    required bool includePrereleases,
+  }) {
     final items = decoded is List ? decoded : [decoded];
     ReleaseInfo? best;
     for (final item in items.whereType<Map>()) {
@@ -93,7 +100,10 @@ class ReleaseInfo {
 
   static ReleaseInfo? parse(String body, {required bool includePrereleases}) {
     try {
-      return newestFrom(jsonDecode(body), includePrereleases: includePrereleases);
+      return newestFrom(
+        jsonDecode(body),
+        includePrereleases: includePrereleases,
+      );
     } on FormatException {
       return null;
     }
@@ -105,7 +115,8 @@ class ReleaseInfo {
 Map<String, String> parseChecksumFile(String text) {
   final out = <String, String>{};
   for (final line in text.split(RegExp(r'\r?\n'))) {
-    final m = RegExp(r'^([0-9a-fA-F]{64})\s+\*?(.+?)\s*$').firstMatch(line.trim());
+    final m = RegExp(r'^([0-9a-fA-F]{64})\s+\*?(.+?)\s*$')
+        .firstMatch(line.trim());
     if (m != null) out[m.group(2)!] = m.group(1)!.toLowerCase();
   }
   return out;

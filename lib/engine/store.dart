@@ -21,21 +21,49 @@ class JsonFileDownloadStore implements DownloadStore {
 
   @override
   Future<List<DownloadTask>> load() async {
+    if (!await file.exists()) return [];
+    // An I/O failure (file briefly locked by a scanner, for example) is NOT a
+    // corrupt file. It is rethrown so the next save can never overwrite the
+    // history with an empty list.
+    final text = await file.readAsString();
+    List<dynamic>? list;
     try {
-      if (!await file.exists()) return [];
-      final decoded = jsonDecode(await file.readAsString());
-      final list = (decoded as Map<String, dynamic>)['tasks'] as List;
-      return [
-        for (final item in list)
-          DownloadTask.fromJson((item as Map).cast<String, dynamic>()),
-      ];
-    } catch (_) {
-      // Corrupt file: keep a copy for diagnosis instead of losing it silently.
-      try {
-        await file.rename('${file.path}.corrupt');
-      } catch (_) {}
+      final decoded = jsonDecode(text);
+      list = (decoded as Map<String, dynamic>)['tasks'] as List<dynamic>;
+    } on FormatException {
+      list = null;
+    } on TypeError {
+      list = null;
+    }
+    if (list == null) {
+      await _quarantine();
       return [];
     }
+    final out = <DownloadTask>[];
+    var skipped = 0;
+    for (final item in list) {
+      try {
+        out.add(DownloadTask.fromJson((item as Map).cast<String, dynamic>()));
+      } catch (_) {
+        skipped++; // one damaged record must not cost the whole list
+      }
+    }
+    if (skipped > 0) await _quarantine(copyOnly: true);
+    return out;
+  }
+
+  /// Keeps the unreadable file next to the store, with a timestamp so an
+  /// earlier copy is never overwritten.
+  Future<void> _quarantine({bool copyOnly = false}) async {
+    final target =
+        '${file.path}.corrupt-${DateTime.now().millisecondsSinceEpoch}';
+    try {
+      if (copyOnly) {
+        await file.copy(target);
+      } else {
+        await file.rename(target);
+      }
+    } catch (_) {}
   }
 
   @override
@@ -63,7 +91,8 @@ class InMemoryDownloadStore implements DownloadStore {
   List<DownloadTask> saved = [];
 
   @override
-  Future<List<DownloadTask>> load() async => saved.map((t) => t.copy()).toList();
+  Future<List<DownloadTask>> load() async =>
+      saved.map((t) => t.copy()).toList();
 
   @override
   Future<void> save(List<DownloadTask> tasks) async {

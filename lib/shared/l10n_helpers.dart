@@ -4,24 +4,24 @@ import '../l10n/gen/app_localizations.dart';
 import '../media/media_models.dart';
 
 String statusLabel(AppLocalizations l, DownloadStatus s) => switch (s) {
-      DownloadStatus.queued => l.statusQueued,
-      DownloadStatus.downloading => l.statusDownloading,
-      DownloadStatus.paused => l.statusPaused,
-      DownloadStatus.completed => l.statusCompleted,
-      DownloadStatus.failed => l.statusFailed,
-      DownloadStatus.canceled => l.statusCanceled,
-    };
+  DownloadStatus.queued => l.statusQueued,
+  DownloadStatus.downloading => l.statusDownloading,
+  DownloadStatus.paused => l.statusPaused,
+  DownloadStatus.completed => l.statusCompleted,
+  DownloadStatus.failed => l.statusFailed,
+  DownloadStatus.canceled => l.statusCanceled,
+};
 
 String categoryLabel(AppLocalizations l, FileCategory? c) => switch (c) {
-      null => l.catAll,
-      FileCategory.video => l.catVideos,
-      FileCategory.audio => l.catAudio,
-      FileCategory.image => l.catImages,
-      FileCategory.document => l.catDocuments,
-      FileCategory.archive => l.catArchives,
-      FileCategory.application => l.catApplications,
-      FileCategory.other => l.catOther,
-    };
+  null => l.catAll,
+  FileCategory.video => l.catVideos,
+  FileCategory.audio => l.catAudio,
+  FileCategory.image => l.catImages,
+  FileCategory.document => l.catDocuments,
+  FileCategory.archive => l.catArchives,
+  FileCategory.application => l.catApplications,
+  FileCategory.other => l.catOther,
+};
 
 String errorText(AppLocalizations l, DownloadErrorCode? code, String? detail) =>
     switch (code) {
@@ -45,7 +45,8 @@ String errorText(AppLocalizations l, DownloadErrorCode? code, String? detail) =>
       DownloadErrorCode.unknown => l.errUnknown,
     };
 
-String mediaErrorText(AppLocalizations l, MediaException e) => switch (e.reason) {
+String mediaErrorText(AppLocalizations l, MediaException e) =>
+    switch (e.reason) {
       'notFound' => l.mediaErrNotFound,
       'loginRequired' => l.mediaErrLogin,
       'blocked' => l.mediaErrBlocked,

@@ -6,14 +6,18 @@ import 'package:zapdl/core/theme/zap_colors.dart';
 
 void main() {
   group('AccentPalette', () {
-    test('Electric Blue is the default and matches the brief', () {
+    test('Electric Blue is the default and matches the design spec', () {
       expect(AccentPalette.defaultPalette.id, 'electricBlue');
       expect(AccentPalette.electricBlue.primary, const Color(0xFF3478F6));
     });
 
     test('there are exactly four presets', () {
-      expect(AccentPalette.presets.map((p) => p.id),
-          ['electricBlue', 'royalPurple', 'emeraldGreen', 'sunsetOrange']);
+      expect(AccentPalette.presets.map((p) => p.id), [
+        'electricBlue',
+        'royalPurple',
+        'emeraldGreen',
+        'sunsetOrange',
+      ]);
     });
 
     test('preset serialization round-trips', () {
@@ -28,8 +32,10 @@ void main() {
       final restored = AccentPalette.deserialize(custom.serialize());
       expect(restored.id, 'custom');
       expect(restored.primary.toARGB32(), custom.primary.toARGB32());
-      expect(HSLColor.fromColor(custom.primary).hue,
-          closeTo(HSLColor.fromColor(picked).hue, 1.0));
+      expect(
+        HSLColor.fromColor(custom.primary).hue,
+        closeTo(HSLColor.fromColor(picked).hue, 1.0),
+      );
     });
 
     test('custom shades are ordered light to dark', () {
@@ -60,20 +66,26 @@ void main() {
       }
     });
 
-    test('text on accent meets at least 3:1 (large/bold UI text) for every preset', () {
-      double ratio(Color a, Color b) {
-        final la = a.computeLuminance(), lb = b.computeLuminance();
-        final hi = la > lb ? la : lb, lo = la > lb ? lb : la;
-        return (hi + 0.05) / (lo + 0.05);
-      }
+    test(
+      'text on accent meets at least 3:1 (large/bold UI text) for every preset',
+      () {
+        double ratio(Color a, Color b) {
+          final la = a.computeLuminance(), lb = b.computeLuminance();
+          final hi = la > lb ? la : lb, lo = la > lb ? lb : la;
+          return (hi + 0.05) / (lo + 0.05);
+        }
 
-      for (final p in AccentPalette.presets) {
-        final z = ZapColors.dark(p);
-        // Documents actual behavior: some brand accents (e.g. orange/green)
-        // may fall below 4.5:1 with either text color; this test will surface it.
-        expect(ratio(z.accent, z.onAccent), greaterThanOrEqualTo(3.0),
-            reason: '${p.id} onAccent contrast');
-      }
-    });
+        for (final p in AccentPalette.presets) {
+          final z = ZapColors.dark(p);
+          // Documents actual behavior: some brand accents (e.g. orange/green)
+          // may fall below 4.5:1 with either text color; this test will surface it.
+          expect(
+            ratio(z.accent, z.onAccent),
+            greaterThanOrEqualTo(3.0),
+            reason: '${p.id} onAccent contrast',
+          );
+        }
+      },
+    );
   });
 }

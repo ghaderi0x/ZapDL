@@ -71,5 +71,6 @@ class MediaException implements Exception {
   final String? detail;
 
   @override
-  String toString() => 'MediaException($reason${detail == null ? '' : ': $detail'})';
+  String toString() =>
+      'MediaException($reason${detail == null ? '' : ': $detail'})';
 }

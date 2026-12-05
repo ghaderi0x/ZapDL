@@ -33,8 +33,11 @@ class FakeNotifier implements AppNotifier {
   @override
   Future<void> init({required String appName}) async {}
   @override
-  Future<void> show({required String id, required String title, required String body}) async =>
-      shown.add((title, body));
+  Future<void> show({
+    required String id,
+    required String title,
+    required String body,
+  }) async => shown.add((title, body));
 }
 
 class FakeBackground implements BackgroundService {
@@ -42,7 +45,11 @@ class FakeBackground implements BackgroundService {
   int stops = 0;
   String? lastText;
   @override
-  Future<void> update({required String title, required String text, int? progress}) async {
+  Future<void> update({
+    required String title,
+    required String text,
+    int? progress,
+  }) async {
     updates++;
     lastText = text;
   }
@@ -54,11 +61,26 @@ class FakeBackground implements BackgroundService {
 void main() {
   group('network policy', () {
     test('Wi-Fi only refuses mobile data and allows Wi-Fi/Ethernet', () {
-      expect(transfersAllowed({ConnectionKind.mobile}, wifiOnly: true), isFalse);
-      expect(transfersAllowed({ConnectionKind.mobile}, wifiOnly: false), isTrue);
+      expect(
+        transfersAllowed({ConnectionKind.mobile}, wifiOnly: true),
+        isFalse,
+      );
+      expect(
+        transfersAllowed({ConnectionKind.mobile}, wifiOnly: false),
+        isTrue,
+      );
       expect(transfersAllowed({ConnectionKind.wifi}, wifiOnly: true), isTrue);
-      expect(transfersAllowed({ConnectionKind.ethernet}, wifiOnly: true), isTrue);
-      expect(transfersAllowed({ConnectionKind.wifi, ConnectionKind.other}, wifiOnly: true), isTrue);
+      expect(
+        transfersAllowed({ConnectionKind.ethernet}, wifiOnly: true),
+        isTrue,
+      );
+      expect(
+        transfersAllowed({
+          ConnectionKind.wifi,
+          ConnectionKind.other,
+        }, wifiOnly: true),
+        isTrue,
+      );
       expect(transfersAllowed({ConnectionKind.other}, wifiOnly: true), isFalse);
     });
 
@@ -69,13 +91,17 @@ void main() {
 
     test('mobile-only detection', () {
       expect(onMobileDataOnly({ConnectionKind.mobile}), isTrue);
-      expect(onMobileDataOnly({ConnectionKind.mobile, ConnectionKind.wifi}), isFalse);
+      expect(
+        onMobileDataOnly({ConnectionKind.mobile, ConnectionKind.wifi}),
+        isFalse,
+      );
     });
   });
 
   group('URL import', () {
     test('extracts and de-duplicates URLs, trimming trailing punctuation', () {
-      const text = 'See https://a.test/x.zip, and (https://b.test/y) also https://a.test/x.zip. '
+      const text =
+          'See https://a.test/x.zip, and (https://b.test/y) also https://a.test/x.zip. '
           'Wiki: https://en.wikipedia.org/wiki/Foo_(bar) end';
       expect(extractUrls(text), [
         'https://a.test/x.zip',
@@ -85,11 +111,17 @@ void main() {
     });
 
     test('.url and .webloc shortcuts', () {
-      expect(parseInternetShortcut('[InternetShortcut]\r\nURL=https://a.test/f.iso\r\n'),
-          'https://a.test/f.iso');
+      expect(
+        parseInternetShortcut(
+          '[InternetShortcut]\r\nURL=https://a.test/f.iso\r\n',
+        ),
+        'https://a.test/f.iso',
+      );
       expect(parseInternetShortcut('nothing'), isNull);
       expect(
-        parseWebloc('<dict><key>URL</key>\n<string>https://a.test/p?x=1&amp;y=2</string></dict>'),
+        parseWebloc(
+          '<dict><key>URL</key>\n<string>https://a.test/p?x=1&amp;y=2</string></dict>',
+        ),
         'https://a.test/p?x=1&y=2',
       );
     });
@@ -101,8 +133,12 @@ void main() {
         ..writeAsStringSync('https://a.test/1\nnot a link\nhttps://a.test/2\n');
       final url = File(p.join(dir.path, 'x.url'))
         ..writeAsStringSync('[InternetShortcut]\nURL=https://a.test/3\n');
-      final bin = File(p.join(dir.path, 'b.bin'))..writeAsBytesSync(List.filled(500, 0));
-      expect(await urlsFromFile(txt.path), ['https://a.test/1', 'https://a.test/2']);
+      final bin = File(p.join(dir.path, 'b.bin'))
+        ..writeAsBytesSync(List.filled(500, 0));
+      expect(await urlsFromFile(txt.path), [
+        'https://a.test/1',
+        'https://a.test/2',
+      ]);
       expect(await urlsFromFile(url.path), ['https://a.test/3']);
       expect(await urlsFromFile(bin.path), isEmpty);
       expect(await urlsFromFile(p.join(dir.path, 'missing.txt')), isEmpty);
@@ -118,7 +154,10 @@ void main() {
     late FakeBackground bg;
     late AppServices services;
 
-    Future<void> boot({Set<ConnectionKind>? kinds, bool suspend = false}) async {
+    Future<void> boot({
+      Set<ConnectionKind>? kinds,
+      bool suspend = false,
+    }) async {
       TestWidgetsFlutterBinding.ensureInitialized();
       SharedPreferences.setMockInitialValues({});
       final prefs = await SharedPreferences.getInstance();
@@ -158,16 +197,19 @@ void main() {
       await tmp.delete(recursive: true);
     });
 
-    test('Wi-Fi-only on mobile data closes the engine gate; Wi-Fi reopens it', () async {
-      await boot(kinds: {ConnectionKind.mobile});
-      expect(engine.gate, EngineGate.open);
-      settings.setWifiOnly(true);
-      await Future<void>.delayed(Duration.zero);
-      expect(engine.gate, EngineGate.network);
-      net.set({ConnectionKind.wifi});
-      await Future<void>.delayed(Duration.zero);
-      expect(engine.gate, EngineGate.open);
-    });
+    test(
+      'Wi-Fi-only on mobile data closes the engine gate; Wi-Fi reopens it',
+      () async {
+        await boot(kinds: {ConnectionKind.mobile});
+        expect(engine.gate, EngineGate.open);
+        settings.setWifiOnly(true);
+        await Future<void>.delayed(Duration.zero);
+        expect(engine.gate, EngineGate.network);
+        net.set({ConnectionKind.wifi});
+        await Future<void>.delayed(Duration.zero);
+        expect(engine.gate, EngineGate.open);
+      },
+    );
 
     test('going offline closes the gate and coming back reopens it', () async {
       await boot();

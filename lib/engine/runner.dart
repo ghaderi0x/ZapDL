@@ -83,12 +83,14 @@ class SegmentedRunner {
     final jobs = <Future<void>>[];
     for (var i = 0; i < task.segments.length; i++) {
       if (task.segments[i].isDone) continue;
-      jobs.add(_downloadSegment(i).catchError((Object e) {
-        if (firstError == null && !_stopped) {
-          firstError = e;
-          _closeClients(); // abort sibling segments
-        }
-      }));
+      jobs.add(
+        _downloadSegment(i).catchError((Object e) {
+          if (firstError == null && !_stopped) {
+            firstError = e;
+            _closeClients(); // abort sibling segments
+          }
+        }),
+      );
     }
     await Future.wait(jobs);
     _check();
@@ -104,12 +106,12 @@ class SegmentedRunner {
   }
 
   Future<ProbeResult> _probe() => probeUrl(
-        task.url,
-        connectTimeout: config.connectTimeout,
-        headers: task.headers,
-        secretHeaders: task.secretHeaders,
-        proxy: config.proxy,
-      );
+    task.url,
+    connectTimeout: config.connectTimeout,
+    headers: task.headers,
+    secretHeaders: task.secretHeaders,
+    proxy: config.proxy,
+  );
 
   Future<void> _plan() async {
     final probe = await _probe();
@@ -120,12 +122,14 @@ class SegmentedRunner {
     task.mimeType = probe.mimeType;
     task.segments
       ..clear()
-      ..addAll(planSegments(
-        total: probe.totalBytes,
-        ranges: probe.rangeSupported,
-        connections: task.connections,
-        minSegmentBytes: config.minSegmentBytes,
-      ));
+      ..addAll(
+        planSegments(
+          total: probe.totalBytes,
+          ranges: probe.rangeSupported,
+          connections: task.connections,
+          minSegmentBytes: config.minSegmentBytes,
+        ),
+      );
   }
 
   /// Aligns in-memory progress with what is really on disk.
@@ -163,14 +167,22 @@ class SegmentedRunner {
         task.lastModified != pr.lastModified) {
       changed = true;
     }
-    if (task.totalBytes > 0 && pr.totalBytes > 0 && task.totalBytes != pr.totalBytes) {
+    if (task.totalBytes > 0 &&
+        pr.totalBytes > 0 &&
+        task.totalBytes != pr.totalBytes) {
       changed = true;
     }
     if (changed) {
-      throw const DownloadFailure(DownloadErrorCode.changed, needsRestart: true);
+      throw const DownloadFailure(
+        DownloadErrorCode.changed,
+        needsRestart: true,
+      );
     }
     if (task.rangeSupported && !pr.rangeSupported) {
-      throw const DownloadFailure(DownloadErrorCode.rangeIgnored, needsRestart: true);
+      throw const DownloadFailure(
+        DownloadErrorCode.rangeIgnored,
+        needsRestart: true,
+      );
     }
   }
 
@@ -182,6 +194,7 @@ class SegmentedRunner {
     final client = createHttpClient(
       connectTimeout: config.connectTimeout,
       proxy: config.proxy,
+      rawBody: true,
     );
     _clients.add(client);
 
@@ -204,11 +217,20 @@ class SegmentedRunner {
       final status = response.statusCode;
       if (task.rangeSupported && from > 0) {
         if (status == 200) {
-          throw const DownloadFailure(DownloadErrorCode.rangeIgnored, needsRestart: true);
+          throw const DownloadFailure(
+            DownloadErrorCode.rangeIgnored,
+            needsRestart: true,
+          );
         }
         if (status != 206) throw DownloadFailure.status(status);
       } else if (status != 200 && status != 206) {
         throw DownloadFailure.status(status);
+      }
+      if (status == 206 && task.rangeSupported) {
+        _checkContentRange(
+          response.headers.value(HttpHeaders.contentRangeHeader),
+          from,
+        );
       }
 
       // Truncate stale data if we are (re)starting a segment from zero.
@@ -238,7 +260,10 @@ class SegmentedRunner {
       _check();
 
       if (seg.end >= 0 && seg.received < seg.length) {
-        throw const DownloadFailure(DownloadErrorCode.incomplete, retryable: true);
+        throw const DownloadFailure(
+          DownloadErrorCode.incomplete,
+          retryable: true,
+        );
       }
     } finally {
       if (sink != null) {
@@ -252,6 +277,32 @@ class SegmentedRunner {
     }
   }
 
+  /// A 206 answer must start where we asked it to. A server (or a broken
+  /// cache in front of it) that returns another slice would otherwise write
+  /// the wrong bytes into the part file without any error.
+  void _checkContentRange(String? header, int from) {
+    if (header == null) return;
+    final m = RegExp(r'^\s*bytes\s+(\d+)\s*-\s*\d+\s*/').firstMatch(header);
+    if (m == null) return;
+    if (int.parse(m.group(1)!) != from) {
+      throw const DownloadFailure(
+        DownloadErrorCode.rangeIgnored,
+        needsRestart: true,
+      );
+    }
+  }
+
+  static Future<void> _finalizeTail = Future<void>.value();
+
+  /// Runs [body] after every earlier call finished. Picking a free file name
+  /// and renaming into it must not interleave between two downloads that end
+  /// up with the same name.
+  static Future<T> _exclusive<T>(Future<T> Function() body) {
+    final result = _finalizeTail.then((_) => body());
+    _finalizeTail = result.then<void>((_) {}, onError: (Object _) {});
+    return result;
+  }
+
   Future<void> _throttle(int bytes) async {
     final limit = config.speedLimitBps;
     if (limit <= 0) return;
@@ -259,7 +310,9 @@ class SegmentedRunner {
     final shouldHaveTaken = _throttledBytes * 1000000 ~/ limit; // microseconds
     final elapsed = _clock.elapsedMicroseconds;
     if (shouldHaveTaken > elapsed) {
-      await Future<void>.delayed(Duration(microseconds: shouldHaveTaken - elapsed));
+      await Future<void>.delayed(
+        Duration(microseconds: shouldHaveTaken - elapsed),
+      );
     }
   }
 
@@ -271,42 +324,60 @@ class SegmentedRunner {
       final f = File(partFileName(partsDir, i));
       final len = await f.exists() ? await f.length() : -1;
       if (len != seg.length) {
-        throw const DownloadFailure(DownloadErrorCode.incomplete, retryable: true);
+        throw const DownloadFailure(
+          DownloadErrorCode.incomplete,
+          retryable: true,
+        );
       }
     }
 
     final dir = task.directory;
-    final finalPath = uniquePath(dir, sanitizeFileName(task.fileName));
-    if (!isInside(dir, finalPath)) {
-      throw const DownloadFailure(DownloadErrorCode.write);
-    }
-    final tmpPath = '$finalPath.zapdl-part';
+    final safeName = sanitizeFileName(task.fileName);
+    // The temp file is unique per download, so two downloads that end with the
+    // same name never write into the same file.
+    final tmpPath = p.join(dir, '$safeName.${task.id}.zapdl-part');
     final tmp = File(tmpPath);
 
-    if (task.segments.length == 1) {
-      final part = File(partFileName(partsDir, 0));
-      try {
-        await part.rename(tmpPath);
-      } on FileSystemException {
-        await part.copy(tmpPath); // different volume
-      }
-    } else {
-      final out = tmp.openWrite();
-      try {
-        for (var i = 0; i < task.segments.length; i++) {
-          await out.addStream(File(partFileName(partsDir, i)).openRead());
+    try {
+      if (task.segments.length == 1) {
+        final part = File(partFileName(partsDir, 0));
+        try {
+          await part.rename(tmpPath);
+        } on FileSystemException {
+          await part.copy(tmpPath); // different volume
         }
-      } finally {
-        await out.close();
+      } else {
+        final out = tmp.openWrite();
+        try {
+          for (var i = 0; i < task.segments.length; i++) {
+            await out.addStream(File(partFileName(partsDir, i)).openRead());
+          }
+        } finally {
+          await out.close();
+        }
       }
+
+      if (task.totalBytes > 0 && await tmp.length() != task.totalBytes) {
+        throw const DownloadFailure(
+          DownloadErrorCode.incomplete,
+          retryable: true,
+        );
+      }
+    } catch (_) {
+      try {
+        if (await tmp.exists()) await tmp.delete();
+      } catch (_) {}
+      rethrow;
     }
 
-    if (task.totalBytes > 0 && await tmp.length() != task.totalBytes) {
-      await tmp.delete();
-      throw const DownloadFailure(DownloadErrorCode.incomplete, retryable: true);
-    }
-
-    await tmp.rename(finalPath);
+    final finalPath = await _exclusive(() async {
+      final target = uniquePath(dir, safeName);
+      if (!isInside(dir, target)) {
+        throw const DownloadFailure(DownloadErrorCode.write);
+      }
+      await tmp.rename(target);
+      return target;
+    });
     task.fileName = p.basename(finalPath);
     try {
       await Directory(partsDir).delete(recursive: true);

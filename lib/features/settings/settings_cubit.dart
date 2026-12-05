@@ -93,15 +93,18 @@ class SettingsState extends Equatable {
   final String? skippedVersion;
 
   ProxyConfig get proxy => ProxyConfig(
-        mode: proxyMode,
-        host: proxyHost,
-        port: proxyPort,
-        username: proxyUsername.isEmpty ? null : proxyUsername,
-        password: proxyPassword.isEmpty ? null : proxyPassword,
-      );
+    mode: proxyMode,
+    host: proxyHost,
+    port: proxyPort,
+    username: proxyUsername.isEmpty ? null : proxyUsername,
+    password: proxyPassword.isEmpty ? null : proxyPassword,
+  );
 
   DailyWindow? get window => scheduleEnabled
-      ? DailyWindow(startMinute: scheduleStartMinute, endMinute: scheduleEndMinute)
+      ? DailyWindow(
+          startMinute: scheduleStartMinute,
+          endMinute: scheduleEndMinute,
+        )
       : null;
 
   Locale? get locale => languageCode == null ? null : Locale(languageCode!);
@@ -133,62 +136,62 @@ class SettingsState extends Equatable {
     bool? betaChannel,
     String? skippedVersion,
     bool clearSkippedVersion = false,
-  }) =>
-      SettingsState(
-        themeMode: themeMode ?? this.themeMode,
-        palette: palette ?? this.palette,
-        languageCode: clearLanguage ? null : (languageCode ?? this.languageCode),
-        downloadDir: downloadDir ?? this.downloadDir,
-        maxConcurrent: maxConcurrent ?? this.maxConcurrent,
-        connections: connections ?? this.connections,
-        speedLimitKb: speedLimitKb ?? this.speedLimitKb,
-        onboardingDone: onboardingDone ?? this.onboardingDone,
-        wifiOnly: wifiOnly ?? this.wifiOnly,
-        proxyMode: proxyMode ?? this.proxyMode,
-        proxyHost: proxyHost ?? this.proxyHost,
-        proxyPort: proxyPort ?? this.proxyPort,
-        proxyUsername: proxyUsername ?? this.proxyUsername,
-        proxyPassword: proxyPassword ?? this.proxyPassword,
-        scheduleEnabled: scheduleEnabled ?? this.scheduleEnabled,
-        scheduleStartMinute: scheduleStartMinute ?? this.scheduleStartMinute,
-        scheduleEndMinute: scheduleEndMinute ?? this.scheduleEndMinute,
-        closeToTray: closeToTray ?? this.closeToTray,
-        sortIntoFolders: sortIntoFolders ?? this.sortIntoFolders,
-        filterBypass: filterBypass ?? this.filterBypass,
-        notificationsEnabled: notificationsEnabled ?? this.notificationsEnabled,
-        autoCheckUpdates: autoCheckUpdates ?? this.autoCheckUpdates,
-        betaChannel: betaChannel ?? this.betaChannel,
-        skippedVersion:
-            clearSkippedVersion ? null : (skippedVersion ?? this.skippedVersion),
-      );
+  }) => SettingsState(
+    themeMode: themeMode ?? this.themeMode,
+    palette: palette ?? this.palette,
+    languageCode: clearLanguage ? null : (languageCode ?? this.languageCode),
+    downloadDir: downloadDir ?? this.downloadDir,
+    maxConcurrent: maxConcurrent ?? this.maxConcurrent,
+    connections: connections ?? this.connections,
+    speedLimitKb: speedLimitKb ?? this.speedLimitKb,
+    onboardingDone: onboardingDone ?? this.onboardingDone,
+    wifiOnly: wifiOnly ?? this.wifiOnly,
+    proxyMode: proxyMode ?? this.proxyMode,
+    proxyHost: proxyHost ?? this.proxyHost,
+    proxyPort: proxyPort ?? this.proxyPort,
+    proxyUsername: proxyUsername ?? this.proxyUsername,
+    proxyPassword: proxyPassword ?? this.proxyPassword,
+    scheduleEnabled: scheduleEnabled ?? this.scheduleEnabled,
+    scheduleStartMinute: scheduleStartMinute ?? this.scheduleStartMinute,
+    scheduleEndMinute: scheduleEndMinute ?? this.scheduleEndMinute,
+    closeToTray: closeToTray ?? this.closeToTray,
+    sortIntoFolders: sortIntoFolders ?? this.sortIntoFolders,
+    filterBypass: filterBypass ?? this.filterBypass,
+    notificationsEnabled: notificationsEnabled ?? this.notificationsEnabled,
+    autoCheckUpdates: autoCheckUpdates ?? this.autoCheckUpdates,
+    betaChannel: betaChannel ?? this.betaChannel,
+    skippedVersion: clearSkippedVersion
+        ? null
+        : (skippedVersion ?? this.skippedVersion),
+  );
 
   @override
   List<Object?> get props => [
-        themeMode,
-        palette.serialize(),
-        languageCode,
-        downloadDir,
-        maxConcurrent,
-        connections,
-        speedLimitKb,
-        onboardingDone,
-        wifiOnly,
-        proxyMode,
-        proxyHost,
-        proxyPort,
-        proxyUsername,
-        proxyPassword,
-        scheduleEnabled,
-        scheduleStartMinute,
-        scheduleEndMinute,
-        closeToTray,
-        sortIntoFolders,
-        filterBypass,
-        notificationsEnabled,
-        autoCheckUpdates,
-        betaChannel,
-        skippedVersion,
-      ];
+    themeMode,
+    palette.serialize(),
+    languageCode,
+    downloadDir,
+    maxConcurrent,
+    connections,
+    speedLimitKb,
+    onboardingDone,
+    wifiOnly,
+    proxyMode,
+    proxyHost,
+    proxyPort,
+    proxyUsername,
+    proxyPassword,
+    scheduleEnabled,
+    scheduleStartMinute,
+    scheduleEndMinute,
+    closeToTray,
+    sortIntoFolders,
+    filterBypass,
+    notificationsEnabled,
+    autoCheckUpdates,
+    betaChannel,
+    skippedVersion,
+  ];
 }
 
 class SettingsCubit extends Cubit<SettingsState> {
@@ -197,8 +200,8 @@ class SettingsCubit extends Cubit<SettingsState> {
     this._engine,
     String defaultDir, {
     SecretStore? secureStore,
-  })  : _secure = secureStore,
-        super(_load(_prefs, defaultDir)) {
+  }) : _secure = secureStore,
+       super(_load(_prefs, defaultDir)) {
     _applyToEngine();
   }
 
@@ -214,10 +217,12 @@ class SettingsCubit extends Cubit<SettingsState> {
     if (store == null) return;
     try {
       final s = await store.read(_proxySecretId);
-      emit(state.copyWith(
-        proxyUsername: s['username'] ?? '',
-        proxyPassword: s['password'] ?? '',
-      ));
+      emit(
+        state.copyWith(
+          proxyUsername: s['username'] ?? '',
+          proxyPassword: s['password'] ?? '',
+        ),
+      );
       _applyToEngine();
     } catch (_) {
       // Secure storage unavailable: the proxy simply runs without credentials.
@@ -254,7 +259,10 @@ class SettingsCubit extends Cubit<SettingsState> {
       proxyHost: p.getString('proxyHost') ?? '',
       proxyPort: p.getInt('proxyPort') ?? 0,
       scheduleEnabled: p.getBool('scheduleEnabled') ?? false,
-      scheduleStartMinute: (p.getInt('scheduleStart') ?? 23 * 60).clamp(0, 1439),
+      scheduleStartMinute: (p.getInt('scheduleStart') ?? 23 * 60).clamp(
+        0,
+        1439,
+      ),
       scheduleEndMinute: (p.getInt('scheduleEnd') ?? 6 * 60).clamp(0, 1439),
       closeToTray: p.getBool('closeToTray') ?? true,
       sortIntoFolders: p.getBool('sortIntoFolders') ?? true,
@@ -342,13 +350,15 @@ class SettingsCubit extends Cubit<SettingsState> {
     await _prefs.setString('proxyMode', mode.name);
     await _prefs.setString('proxyHost', host);
     await _prefs.setInt('proxyPort', port);
-    emit(state.copyWith(
-      proxyMode: mode,
-      proxyHost: host,
-      proxyPort: port,
-      proxyUsername: username,
-      proxyPassword: password,
-    ));
+    emit(
+      state.copyWith(
+        proxyMode: mode,
+        proxyHost: host,
+        proxyPort: port,
+        proxyUsername: username,
+        proxyPassword: password,
+      ),
+    );
     _applyToEngine();
     final store = _secure;
     if (store != null) {
@@ -365,11 +375,13 @@ class SettingsCubit extends Cubit<SettingsState> {
     _prefs.setBool('scheduleEnabled', enabled);
     if (startMinute != null) _prefs.setInt('scheduleStart', startMinute);
     if (endMinute != null) _prefs.setInt('scheduleEnd', endMinute);
-    emit(state.copyWith(
-      scheduleEnabled: enabled,
-      scheduleStartMinute: startMinute,
-      scheduleEndMinute: endMinute,
-    ));
+    emit(
+      state.copyWith(
+        scheduleEnabled: enabled,
+        scheduleStartMinute: startMinute,
+        scheduleEndMinute: endMinute,
+      ),
+    );
     _applyToEngine();
   }
 

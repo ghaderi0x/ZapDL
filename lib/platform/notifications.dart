@@ -7,19 +7,28 @@ import 'package:local_notifier/local_notifier.dart';
 /// cannot be shown must not break a download.
 abstract class AppNotifier {
   Future<void> init({required String appName});
-  Future<void> show({required String id, required String title, required String body});
+  Future<void> show({
+    required String id,
+    required String title,
+    required String body,
+  });
 }
 
 class NoopNotifier implements AppNotifier {
   @override
   Future<void> init({required String appName}) async {}
   @override
-  Future<void> show({required String id, required String title, required String body}) async {}
+  Future<void> show({
+    required String id,
+    required String title,
+    required String body,
+  }) async {}
 }
 
 /// flutter_local_notifications on mobile, local_notifier on desktop.
 class PlatformNotifier implements AppNotifier {
-  final FlutterLocalNotificationsPlugin _mobile = FlutterLocalNotificationsPlugin();
+  final FlutterLocalNotificationsPlugin _mobile =
+      FlutterLocalNotificationsPlugin();
   bool _ready = false;
   int _next = 1000;
 
@@ -29,16 +38,22 @@ class PlatformNotifier implements AppNotifier {
   Future<void> init({required String appName}) async {
     try {
       if (_isMobile) {
-        await _mobile.initialize(const InitializationSettings(
-          android: AndroidInitializationSettings('@mipmap/ic_launcher'),
-          iOS: DarwinInitializationSettings(),
-        ));
+        await _mobile.initialize(
+          const InitializationSettings(
+            android: AndroidInitializationSettings('@mipmap/ic_launcher'),
+            iOS: DarwinInitializationSettings(),
+          ),
+        );
         // Android 13+ and iOS ask the user here; a refusal just means no notifications.
         await _mobile
-            .resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>()
+            .resolvePlatformSpecificImplementation<
+              AndroidFlutterLocalNotificationsPlugin
+            >()
             ?.requestNotificationsPermission();
         await _mobile
-            .resolvePlatformSpecificImplementation<IOSFlutterLocalNotificationsPlugin>()
+            .resolvePlatformSpecificImplementation<
+              IOSFlutterLocalNotificationsPlugin
+            >()
             ?.requestPermissions(alert: true, sound: true);
       } else {
         await localNotifier.setup(appName: appName);
@@ -50,7 +65,11 @@ class PlatformNotifier implements AppNotifier {
   }
 
   @override
-  Future<void> show({required String id, required String title, required String body}) async {
+  Future<void> show({
+    required String id,
+    required String title,
+    required String body,
+  }) async {
     if (!_ready) return;
     try {
       if (_isMobile) {
@@ -68,7 +87,11 @@ class PlatformNotifier implements AppNotifier {
           ),
         );
       } else {
-        await LocalNotification(identifier: id, title: title, body: body).show();
+        await LocalNotification(
+          identifier: id,
+          title: title,
+          body: body,
+        ).show();
       }
     } catch (_) {}
   }

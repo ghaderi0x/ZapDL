@@ -9,7 +9,10 @@ import 'package:zapdl/features/downloads/url_history.dart';
 void main() {
   test('appVersion matches pubspec.yaml', () {
     final pubspec = File('pubspec.yaml').readAsStringSync();
-    final m = RegExp(r'^version:\s*(\d+\.\d+\.\d+)', multiLine: true).firstMatch(pubspec);
+    final m = RegExp(
+      r'^version:\s*(\d+\.\d+\.\d+)',
+      multiLine: true,
+    ).firstMatch(pubspec);
     expect(m, isNotNull);
     expect(appVersion, m!.group(1));
   });
@@ -50,7 +53,10 @@ void main() {
         await history.add('https://example.com/$i');
       }
       expect(history.items.length, UrlHistory.maxItems);
-      expect(history.items.first, 'https://example.com/${UrlHistory.maxItems + 4}');
+      expect(
+        history.items.first,
+        'https://example.com/${UrlHistory.maxItems + 4}',
+      );
     });
 
     test('clear removes everything', () async {

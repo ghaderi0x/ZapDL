@@ -7,7 +7,7 @@
 //   - Android: permissions (network, foreground service, notifications, install
 //              updates), the background-download foreground service (Kotlin),
 //              the share-sheet intent filter and single-instance launch mode
-//   - Linux:   nothing to patch (see docs/PLATFORM_NOTES.md for system packages)
+//   - Linux:   nothing to patch (system packages are listed in DEVELOPERS.md)
 //   - macOS:   sandbox entitlements for network access and the Downloads folder
 //   - iOS:     file-sharing keys so downloaded files are visible in the Files app
 // Finally it fetches packages and generates the localization classes.
@@ -19,8 +19,12 @@ import 'dart:io';
 
 Future<int> run(String cmd, List<String> args) async {
   stdout.writeln('\$ $cmd ${args.join(' ')}');
-  final p = await Process.start(cmd, args,
-      mode: ProcessStartMode.inheritStdio, runInShell: true);
+  final p = await Process.start(
+    cmd,
+    args,
+    mode: ProcessStartMode.inheritStdio,
+    runInShell: true,
+  );
   return p.exitCode;
 }
 
@@ -71,21 +75,21 @@ String patchAndroidApplication(String xml) {
     out = out.replaceFirst(
       '</application>',
       '    <service\n'
-      '        android:name=".DownloadService"\n'
-      '        android:exported="false"\n'
-      '        android:foregroundServiceType="dataSync"/>\n'
-      '    </application>',
+          '        android:name=".DownloadService"\n'
+          '        android:exported="false"\n'
+          '        android:foregroundServiceType="dataSync"/>\n'
+          '    </application>',
     );
   }
   if (!out.contains('android.intent.action.SEND')) {
     out = out.replaceFirst(
       '</activity>',
       '    <intent-filter>\n'
-      '        <action android:name="android.intent.action.SEND"/>\n'
-      '        <category android:name="android.intent.category.DEFAULT"/>\n'
-      '        <data android:mimeType="text/plain"/>\n'
-      '    </intent-filter>\n'
-      '    </activity>',
+          '        <action android:name="android.intent.action.SEND"/>\n'
+          '        <category android:name="android.intent.category.DEFAULT"/>\n'
+          '        <data android:mimeType="text/plain"/>\n'
+          '    </intent-filter>\n'
+          '    </activity>',
     );
   }
   out = out.replaceFirst(
@@ -113,14 +117,19 @@ void installAndroidService() {
     return;
   }
   final dir = main.first.parent.path;
-  final pkg = RegExp(r'^package\s+([\w.]+)', multiLine: true)
-          .firstMatch(main.first.readAsStringSync())
-          ?.group(1) ??
+  final pkg =
+      RegExp(
+        r'^package\s+([\w.]+)',
+        multiLine: true,
+      ).firstMatch(main.first.readAsStringSync())?.group(1) ??
       'com.uniqueone.zapdl';
   for (final name in ['DownloadService.kt', 'BackgroundChannel.kt']) {
     final src = File('tool/templates/android/$name').readAsStringSync();
     File('$dir/$name').writeAsStringSync(
-      src.replaceFirst(RegExp(r'^package\s+[\w.]+', multiLine: true), 'package $pkg'),
+      src.replaceFirst(
+        RegExp(r'^package\s+[\w.]+', multiLine: true),
+        'package $pkg',
+      ),
     );
     stdout.writeln('  wrote:     $dir/$name');
   }
@@ -149,6 +158,8 @@ String relaxLinuxWarnings(String cmake) =>
 String addEntitlements(String plist) {
   const keys = [
     'com.apple.security.network.client',
+    // The filter-bypass proxy and the single-instance lock listen on loopback.
+    'com.apple.security.network.server',
     'com.apple.security.files.user-selected.read-write',
     'com.apple.security.files.downloads.read-write',
   ];
@@ -175,13 +186,19 @@ String addIosKeys(String plist) {
 
 Future<void> main() async {
   if (!File('pubspec.yaml').existsSync()) {
-    stderr.writeln('Run this from the project root (the folder with pubspec.yaml).');
+    stderr.writeln(
+      'Run this from the project root (the folder with pubspec.yaml).',
+    );
     exit(2);
   }
 
   // `flutter create` on an existing folder may rewrite these; keep our versions.
   final keep = <String, String>{
-    for (final path in ['pubspec.yaml', 'lib/main.dart', 'analysis_options.yaml'])
+    for (final path in [
+      'pubspec.yaml',
+      'lib/main.dart',
+      'analysis_options.yaml',
+    ])
       if (File(path).existsSync()) path: File(path).readAsStringSync(),
   };
 
@@ -193,15 +210,19 @@ Future<void> main() async {
     '.',
   ]);
   if (create != 0) {
-    stderr.writeln('flutter create failed. Is Flutter 3.27 or newer on your PATH?');
+    stderr.writeln(
+      'flutter create failed. Is Flutter 3.27 or newer on your PATH?',
+    );
     exit(create);
   }
 
   keep.forEach((path, content) => File(path).writeAsStringSync(content));
 
   stdout.writeln('\nPatching platform permissions...');
-  patchFile('android/app/src/main/AndroidManifest.xml',
-      (x) => patchAndroidApplication(addAndroidPermissions(x)));
+  patchFile(
+    'android/app/src/main/AndroidManifest.xml',
+    (x) => patchAndroidApplication(addAndroidPermissions(x)),
+  );
   installAndroidService();
   patchFile('linux/CMakeLists.txt', relaxLinuxWarnings);
   patchFile('macos/Runner/DebugProfile.entitlements', addEntitlements);
@@ -219,7 +240,9 @@ Future<void> main() async {
   stdout.writeln('\nGenerating launcher icons from assets/icon...');
   final icons = await run('dart', ['run', 'flutter_launcher_icons']);
   if (icons != 0) {
-    stderr.writeln('Launcher icon generation failed; the default Flutter icons remain.');
+    stderr.writeln(
+      'Launcher icon generation failed; the default Flutter icons remain.',
+    );
   }
 
   stdout.writeln('''

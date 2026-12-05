@@ -9,7 +9,8 @@ enum LogLevel { off, error, info, debug }
 /// Never log full URLs, headers or file contents: URLs can carry access
 /// tokens. Use [redactUrl] when a URL must be mentioned.
 class AppLogger {
-  AppLogger({LogLevel? level}) : level = level ?? (kDebugMode ? LogLevel.debug : LogLevel.error);
+  AppLogger({LogLevel? level})
+    : level = level ?? (kDebugMode ? LogLevel.debug : LogLevel.error);
 
   LogLevel level;
 

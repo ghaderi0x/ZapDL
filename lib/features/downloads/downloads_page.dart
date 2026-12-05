@@ -14,11 +14,11 @@ import 'download_items.dart';
 import 'downloads_cubit.dart';
 
 String _statusFilterLabel(AppLocalizations l, StatusFilter f) => switch (f) {
-      StatusFilter.all => l.statusAll,
-      StatusFilter.active => l.statusDownloading,
-      StatusFilter.completed => l.statusCompleted,
-      StatusFilter.failed => l.statusFailed,
-    };
+  StatusFilter.all => l.statusAll,
+  StatusFilter.active => l.statusDownloading,
+  StatusFilter.completed => l.statusCompleted,
+  StatusFilter.failed => l.statusFailed,
+};
 
 class DownloadsPage extends StatelessWidget {
   const DownloadsPage({super.key, required this.wide});
@@ -42,24 +42,30 @@ class DownloadsPage extends StatelessWidget {
               child: visible.isEmpty
                   ? _EmptyState(filtered: state.tasks.isNotEmpty)
                   : wide
-                      ? Column(children: [
-                          const DownloadTableHeader(),
-                          Expanded(
-                            child: ListView.builder(
-                              padding: const EdgeInsets.symmetric(horizontal: 12),
-                              itemCount: visible.length,
-                              itemBuilder: (_, i) =>
-                                  DownloadRow(key: ValueKey(visible[i].id), task: visible[i]),
+                  ? Column(
+                      children: [
+                        const DownloadTableHeader(),
+                        Expanded(
+                          child: ListView.builder(
+                            padding: const EdgeInsets.symmetric(horizontal: 12),
+                            itemCount: visible.length,
+                            itemBuilder: (_, i) => DownloadRow(
+                              key: ValueKey(visible[i].id),
+                              task: visible[i],
                             ),
                           ),
-                        ])
-                      : ListView.separated(
-                          padding: const EdgeInsets.fromLTRB(16, 12, 16, 96),
-                          itemCount: visible.length,
-                          separatorBuilder: (_, __) => const SizedBox(height: 12),
-                          itemBuilder: (_, i) =>
-                              DownloadCard(key: ValueKey(visible[i].id), task: visible[i]),
                         ),
+                      ],
+                    )
+                  : ListView.separated(
+                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 96),
+                      itemCount: visible.length,
+                      separatorBuilder: (_, __) => const SizedBox(height: 12),
+                      itemBuilder: (_, i) => DownloadCard(
+                        key: ValueKey(visible[i].id),
+                        task: visible[i],
+                      ),
+                    ),
             ),
             if (wide) _StatusBar(state: state, l: l),
           ],
@@ -94,38 +100,40 @@ class _Header extends StatelessWidget {
     if (wide) {
       return Padding(
         padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
-        child: Row(children: [
-          // Prominent "add or paste" field, like ref R7's top bar.
-          Expanded(
-            flex: 3,
-            child: InkWell(
-              borderRadius: BorderRadius.circular(ZapRadii.input),
-              onTap: () => showAddDownload(context),
-              child: IgnorePointer(
-                child: TextField(
-                  decoration: InputDecoration(
-                    hintText: l.addOrPasteUrl,
-                    prefixIcon: Icon(Icons.add_rounded, color: z.accent),
+        child: Row(
+          children: [
+            // Prominent "add or paste" field, like ref R7's top bar.
+            Expanded(
+              flex: 3,
+              child: InkWell(
+                borderRadius: BorderRadius.circular(ZapRadii.input),
+                onTap: () => showAddDownload(context),
+                child: IgnorePointer(
+                  child: TextField(
+                    decoration: InputDecoration(
+                      hintText: l.addOrPasteUrl,
+                      prefixIcon: Icon(Icons.add_rounded, color: z.accent),
+                    ),
                   ),
                 ),
               ),
             ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(flex: 2, child: search),
-          const SizedBox(width: 8),
-          IconButton(
-            tooltip: l.actionPauseAll,
-            icon: const Icon(Icons.pause_circle_outline_rounded),
-            onPressed: cubit.pauseAll,
-          ),
-          IconButton(
-            tooltip: l.actionResumeAll,
-            icon: const Icon(Icons.play_circle_outline_rounded),
-            onPressed: cubit.resumeAll,
-          ),
-          const ThemeToggleButton(),
-        ]),
+            const SizedBox(width: 12),
+            Expanded(flex: 2, child: search),
+            const SizedBox(width: 8),
+            IconButton(
+              tooltip: l.actionPauseAll,
+              icon: const Icon(Icons.pause_circle_outline_rounded),
+              onPressed: cubit.pauseAll,
+            ),
+            IconButton(
+              tooltip: l.actionResumeAll,
+              icon: const Icon(Icons.play_circle_outline_rounded),
+              onPressed: cubit.resumeAll,
+            ),
+            const ThemeToggleButton(),
+          ],
+        ),
       );
     }
 
@@ -134,35 +142,46 @@ class _Header extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(children: [
-            Expanded(
-              child: Text(l.navDownloads, style: Theme.of(context).textTheme.headlineMedium),
-            ),
-            const ThemeToggleButton(),
-          ]),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  l.navDownloads,
+                  style: Theme.of(context).textTheme.headlineMedium,
+                ),
+              ),
+              const ThemeToggleButton(),
+            ],
+          ),
           const SizedBox(height: 12),
           ZapCard(
             radius: ZapRadii.cardMobile,
             padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
-            child: Row(children: [
-              Icon(Icons.bolt_rounded, color: z.accent),
-              const SizedBox(width: 8),
-              Text(formatSpeed(state.totalSpeed, locale),
-                  style: Theme.of(context).textTheme.titleMedium),
-              const Spacer(),
-              Text(l.activeCount(state.activeCount),
-                  style: Theme.of(context).textTheme.bodySmall),
-              IconButton(
-                tooltip: l.actionPauseAll,
-                icon: const Icon(Icons.pause_rounded),
-                onPressed: cubit.pauseAll,
-              ),
-              IconButton(
-                tooltip: l.actionResumeAll,
-                icon: const Icon(Icons.play_arrow_rounded),
-                onPressed: cubit.resumeAll,
-              ),
-            ]),
+            child: Row(
+              children: [
+                Icon(Icons.bolt_rounded, color: z.accent),
+                const SizedBox(width: 8),
+                Text(
+                  formatSpeed(state.totalSpeed, locale),
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+                const Spacer(),
+                Text(
+                  l.activeCount(state.activeCount),
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+                IconButton(
+                  tooltip: l.actionPauseAll,
+                  icon: const Icon(Icons.pause_rounded),
+                  onPressed: cubit.pauseAll,
+                ),
+                IconButton(
+                  tooltip: l.actionResumeAll,
+                  icon: const Icon(Icons.play_arrow_rounded),
+                  onPressed: cubit.resumeAll,
+                ),
+              ],
+            ),
           ),
           const SizedBox(height: 12),
           search,
@@ -202,19 +221,23 @@ class _StatusTabs extends StatelessWidget {
                     ),
                   ),
                 ),
-                child: Text.rich(TextSpan(children: [
+                child: Text.rich(
                   TextSpan(
-                    text: _statusFilterLabel(l, f),
-                    style: TextStyle(
-                      fontWeight: FontWeight.w600,
-                      color: state.filter == f ? z.accent : z.text,
-                    ),
+                    children: [
+                      TextSpan(
+                        text: _statusFilterLabel(l, f),
+                        style: TextStyle(
+                          fontWeight: FontWeight.w600,
+                          color: state.filter == f ? z.accent : z.text,
+                        ),
+                      ),
+                      TextSpan(
+                        text: '  ${state.countFor(f)}',
+                        style: TextStyle(color: z.textMuted, fontSize: 12),
+                      ),
+                    ],
                   ),
-                  TextSpan(
-                    text: '  ${state.countFor(f)}',
-                    style: TextStyle(color: z.textMuted, fontSize: 12),
-                  ),
-                ])),
+                ),
               ),
             ),
         ],
@@ -275,12 +298,17 @@ class _EmptyState extends StatelessWidget {
           children: [
             const IconTile(icon: Icons.download_rounded, size: 64),
             const SizedBox(height: 16),
-            Text(filtered ? l.emptyFiltered : l.emptyTitle,
-                style: Theme.of(context).textTheme.titleMedium),
+            Text(
+              filtered ? l.emptyFiltered : l.emptyTitle,
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
             const SizedBox(height: 6),
             if (!filtered)
-              Text(l.emptyBody,
-                  textAlign: TextAlign.center, style: Theme.of(context).textTheme.bodySmall),
+              Text(
+                l.emptyBody,
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
             if (!filtered) ...[
               const SizedBox(height: 16),
               FilledButton.icon(
@@ -311,18 +339,25 @@ class _StatusBar extends StatelessWidget {
     return Container(
       height: 36,
       padding: const EdgeInsets.symmetric(horizontal: 20),
-      decoration: BoxDecoration(border: Border(top: BorderSide(color: z.outline))),
-      child: Row(children: [
-        Text(l.activeCount(state.activeCount), style: style),
-        const Spacer(),
-        Icon(Icons.speed_rounded, size: 14, color: z.textMuted),
-        const SizedBox(width: 4),
-        Text(limit == 0 ? l.speedLimitNone : formatSpeed(limit * 1024, locale), style: style),
-        const SizedBox(width: 16),
-        Icon(Icons.arrow_downward_rounded, size: 14, color: z.accent),
-        const SizedBox(width: 4),
-        Text(formatSpeed(state.totalSpeed, locale), style: style),
-      ]),
+      decoration: BoxDecoration(
+        border: Border(top: BorderSide(color: z.outline)),
+      ),
+      child: Row(
+        children: [
+          Text(l.activeCount(state.activeCount), style: style),
+          const Spacer(),
+          Icon(Icons.speed_rounded, size: 14, color: z.textMuted),
+          const SizedBox(width: 4),
+          Text(
+            limit == 0 ? l.speedLimitNone : formatSpeed(limit * 1024, locale),
+            style: style,
+          ),
+          const SizedBox(width: 16),
+          Icon(Icons.arrow_downward_rounded, size: 14, color: z.accent),
+          const SizedBox(width: 4),
+          Text(formatSpeed(state.totalSpeed, locale), style: style),
+        ],
+      ),
     );
   }
 }

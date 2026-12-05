@@ -56,7 +56,9 @@ Future<bool> _canWrite(String dir) async {
 /// have no reliable equivalent, so callers hide the action there.
 Future<void> revealInFileManager(String filePath) async {
   if (Platform.isWindows) {
-    await Process.run('explorer.exe', ['/select,$filePath']);
+    // "/select," and the path must be separate arguments, otherwise a path with
+    // spaces is quoted as a whole and Explorer ignores the selection.
+    await Process.run('explorer.exe', ['/select,', filePath]);
   } else if (Platform.isMacOS) {
     await Process.run('open', ['-R', filePath]);
   } else if (Platform.isLinux) {

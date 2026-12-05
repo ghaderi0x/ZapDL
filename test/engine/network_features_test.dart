@@ -65,7 +65,10 @@ class Origin {
     res.headers.set(HttpHeaders.acceptRangesHeader, 'bytes');
     if (partial) {
       res.statusCode = 206;
-      res.headers.set(HttpHeaders.contentRangeHeader, 'bytes $start-$end/${data.length}');
+      res.headers.set(
+        HttpHeaders.contentRangeHeader,
+        'bytes $start-$end/${data.length}',
+      );
     }
     res.contentLength = length;
     var sent = 0;
@@ -128,7 +131,9 @@ Future<DownloadTask> waitFor(
     if (test(last)) return last;
     await Future<void>.delayed(const Duration(milliseconds: 20));
   }
-  throw TimeoutException('Timed out; last: ${last?.status} ${last?.receivedBytes} ${last?.errorCode}');
+  throw TimeoutException(
+    'Timed out; last: ${last?.status} ${last?.receivedBytes} ${last?.errorCode}',
+  );
 }
 
 void main() {
@@ -150,7 +155,8 @@ void main() {
       tickInterval: const Duration(milliseconds: 30),
       secrets: secrets,
       clock: clock,
-      config: config ??
+      config:
+          config ??
           EngineConfig(
             connections: 4,
             minSegmentBytes: 256 * 1024,
@@ -186,15 +192,17 @@ void main() {
   });
 
   group('headers, cookies and credentials', () {
-    test('custom headers and cookies are sent; credentials never reach the JSON store',
-        () async {
+    test('custom headers and cookies are sent; credentials never reach the JSON store', () async {
       final storeFile = File(p.join(root.path, 'downloads.json'));
       final e = makeEngine(store: JsonFileDownloadStore(storeFile));
       await e.init();
       final t = await e.add(
         url: origin.url,
         directory: outDir.path,
-        headers: {'Referer': 'https://ref.example/', 'User-Agent': 'TestAgent/1'},
+        headers: {
+          'Referer': 'https://ref.example/',
+          'User-Agent': 'TestAgent/1',
+        },
         cookies: 'session=SECRETCOOKIE; theme=dark',
       );
       final done = await waitFor(e, t.id, (x) => x.isFinished);
@@ -212,76 +220,106 @@ void main() {
       expect(json, isNot(contains('SECRETCOOKIE')));
     });
 
-    test('user:password in the URL becomes a Basic header and is not stored', () async {
-      final e = makeEngine();
-      await e.init();
-      final t = await e.add(
-        url: origin.url.replaceFirst('127.0.0.1', 'bob:hunter2@127.0.0.1'),
-        directory: outDir.path,
-      );
-      expect(t.url, isNot(contains('hunter2')));
-      expect(t.url, isNot(contains('@')));
-      final done = await waitFor(e, t.id, (x) => x.isFinished);
-      expect(done.status, DownloadStatus.completed);
-      final expected = 'Basic ${base64.encode(utf8.encode('bob:hunter2'))}';
-      expect(origin.seen.every((h) => h['authorization'] == expected), isTrue);
-    });
-
-    test('credentials are not forwarded to another origin after a redirect', () async {
-      final other = Origin(data);
-      await other.start();
-      addTearDown(other.stop);
-      origin.redirectTo = other.url;
-
-      final e = makeEngine();
-      await e.init();
-      final t = await e.add(
-        url: origin.url,
-        directory: outDir.path,
-        headers: {'Authorization': 'Bearer TOKEN123', 'Referer': 'https://r/'},
-        cookies: 'a=b',
-      );
-      final done = await waitFor(e, t.id, (x) => x.isFinished);
-      expect(done.status, DownloadStatus.completed);
-      expect(origin.seen, isNotEmpty);
-      expect(origin.seen.first['authorization'], 'Bearer TOKEN123');
-      expect(other.seen, isNotEmpty);
-      for (final h in other.seen) {
-        expect(h.containsKey('authorization'), isFalse);
-        expect(h.containsKey('cookie'), isFalse);
-        expect(h['referer'], 'https://r/'); // harmless headers still follow
-      }
-    });
-
-    test('header injection and engine-controlled headers are rejected', () async {
-      final e = makeEngine();
-      await e.init();
-      Future<void> expectInvalid(Map<String, String> h) async {
-        await expectLater(
-          e.add(url: origin.url, directory: outDir.path, headers: h),
-          throwsA(isA<DownloadFailure>()
-              .having((f) => f.code, 'code', DownloadErrorCode.invalidHeader)),
+    test(
+      'user:password in the URL becomes a Basic header and is not stored',
+      () async {
+        final e = makeEngine();
+        await e.init();
+        final t = await e.add(
+          url: origin.url.replaceFirst('127.0.0.1', 'bob:hunter2@127.0.0.1'),
+          directory: outDir.path,
         );
-      }
+        expect(t.url, isNot(contains('hunter2')));
+        expect(t.url, isNot(contains('@')));
+        final done = await waitFor(e, t.id, (x) => x.isFinished);
+        expect(done.status, DownloadStatus.completed);
+        final expected = 'Basic ${base64.encode(utf8.encode('bob:hunter2'))}';
+        expect(
+          origin.seen.every((h) => h['authorization'] == expected),
+          isTrue,
+        );
+      },
+    );
 
-      await expectInvalid({'X-A': 'ok\r\nX-Evil: 1'});
-      await expectInvalid({'Bad Name': 'v'});
-      await expectInvalid({'Range': 'bytes=5-'});
-      await expectInvalid({'Host': 'evil.example'});
-      expect(origin.seen, isEmpty, reason: 'nothing may be sent for rejected requests');
-    });
+    test(
+      'credentials are not forwarded to another origin after a redirect',
+      () async {
+        final other = Origin(data);
+        await other.start();
+        addTearDown(other.stop);
+        origin.redirectTo = other.url;
 
-    test('secrets survive a restart through the secret store and are removed at the end',
-        () async {
+        final e = makeEngine();
+        await e.init();
+        final t = await e.add(
+          url: origin.url,
+          directory: outDir.path,
+          headers: {
+            'Authorization': 'Bearer TOKEN123',
+            'Referer': 'https://r/',
+          },
+          cookies: 'a=b',
+        );
+        final done = await waitFor(e, t.id, (x) => x.isFinished);
+        expect(done.status, DownloadStatus.completed);
+        expect(origin.seen, isNotEmpty);
+        expect(origin.seen.first['authorization'], 'Bearer TOKEN123');
+        expect(other.seen, isNotEmpty);
+        for (final h in other.seen) {
+          expect(h.containsKey('authorization'), isFalse);
+          expect(h.containsKey('cookie'), isFalse);
+          expect(h['referer'], 'https://r/'); // harmless headers still follow
+        }
+      },
+    );
+
+    test(
+      'header injection and engine-controlled headers are rejected',
+      () async {
+        final e = makeEngine();
+        await e.init();
+        Future<void> expectInvalid(Map<String, String> h) async {
+          await expectLater(
+            e.add(url: origin.url, directory: outDir.path, headers: h),
+            throwsA(
+              isA<DownloadFailure>().having(
+                (f) => f.code,
+                'code',
+                DownloadErrorCode.invalidHeader,
+              ),
+            ),
+          );
+        }
+
+        await expectInvalid({'X-A': 'ok\r\nX-Evil: 1'});
+        await expectInvalid({'Bad Name': 'v'});
+        await expectInvalid({'Range': 'bytes=5-'});
+        await expectInvalid({'Host': 'evil.example'});
+        expect(
+          origin.seen,
+          isEmpty,
+          reason: 'nothing may be sent for rejected requests',
+        );
+      },
+    );
+
+    test('secrets survive a restart through the secret store and are removed at the end', () async {
       final storeFile = File(p.join(root.path, 'downloads.json'));
       final secrets = InMemorySecretStore();
       origin
         ..chunkSize = 32 * 1024
         ..delayPerChunkMs = 15;
 
-      final e1 = makeEngine(store: JsonFileDownloadStore(storeFile), secrets: secrets);
+      final e1 = makeEngine(
+        store: JsonFileDownloadStore(storeFile),
+        secrets: secrets,
+      );
       await e1.init();
-      final t = await e1.add(url: origin.url, directory: outDir.path, cookies: 'k=v');
+      final t = await e1.add(
+        url: origin.url,
+        directory: outDir.path,
+        cookies: 'k=v',
+      );
       await waitFor(e1, t.id, (x) => x.receivedBytes > 200 * 1024);
       await e1.shutdown();
       expect(await secrets.read(t.id), {'Cookie': 'k=v'});
@@ -289,19 +327,27 @@ void main() {
       origin
         ..delayPerChunkMs = 0
         ..seen.clear();
-      final e2 = makeEngine(store: JsonFileDownloadStore(storeFile), secrets: secrets);
+      final e2 = makeEngine(
+        store: JsonFileDownloadStore(storeFile),
+        secrets: secrets,
+      );
       await e2.init();
       expect(e2.snapshot.single.secretHeaders['Cookie'], 'k=v');
       await e2.resume(t.id);
       final done = await waitFor(e2, t.id, (x) => x.isFinished);
       expect(done.status, DownloadStatus.completed);
       expect(origin.seen.every((h) => h['cookie'] == 'k=v'), isTrue);
-      expect(await secrets.read(t.id), isEmpty, reason: 'deleted once finished');
+      expect(
+        await secrets.read(t.id),
+        isEmpty,
+        reason: 'deleted once finished',
+      );
     });
   });
 
   group('cookies.txt', () {
-    const file = '# Netscape HTTP Cookie File\n'
+    const file =
+        '# Netscape HTTP Cookie File\n'
         '.example.com\tTRUE\t/\tFALSE\t0\tsid\tabc\n'
         '#HttpOnly_.example.com\tTRUE\t/private\tTRUE\t0\ttok\tsecret\n'
         'www.other.com\tFALSE\t/\tFALSE\t0\tx\ty\n'
@@ -316,24 +362,44 @@ void main() {
         'sid=abc',
       );
       expect(
-        cookieHeaderFor(Uri.parse('https://example.com/private/f'), cookies, now: now),
+        cookieHeaderFor(
+          Uri.parse('https://example.com/private/f'),
+          cookies,
+          now: now,
+        ),
         'sid=abc; tok=secret',
       );
       expect(
-        cookieHeaderFor(Uri.parse('http://example.com/private/f'), cookies, now: now),
+        cookieHeaderFor(
+          Uri.parse('http://example.com/private/f'),
+          cookies,
+          now: now,
+        ),
         'sid=abc',
         reason: 'Secure cookies are not sent over http',
       );
-      expect(cookieHeaderFor(Uri.parse('http://notexample.com/'), cookies, now: now), isNull);
-      expect(cookieHeaderFor(Uri.parse('http://sub.other.com/'), cookies, now: now), isNull);
-      expect(cookieHeaderFor(Uri.parse('http://www.other.com/'), cookies, now: now), 'x=y');
+      expect(
+        cookieHeaderFor(Uri.parse('http://notexample.com/'), cookies, now: now),
+        isNull,
+      );
+      expect(
+        cookieHeaderFor(Uri.parse('http://sub.other.com/'), cookies, now: now),
+        isNull,
+      );
+      expect(
+        cookieHeaderFor(Uri.parse('http://www.other.com/'), cookies, now: now),
+        'x=y',
+      );
     });
 
     test('raw cookie strings pass through; newlines are rejected', () {
       final u = Uri.parse('https://example.com/');
       expect(cookieHeaderFromInput('Cookie: a=b; c=d', u), 'a=b; c=d');
       expect(cookieHeaderFromInput('   ', u), isNull);
-      expect(() => cookieHeaderFromInput('a=b\nX: y', u), throwsA(isA<DownloadFailure>()));
+      expect(
+        () => cookieHeaderFromInput('a=b\nX: y', u),
+        throwsA(isA<DownloadFailure>()),
+      );
     });
   });
 
@@ -355,7 +421,10 @@ void main() {
         ),
       );
       await e.init();
-      final t = await e.add(url: 'http://files.invalid/hello.txt', directory: outDir.path);
+      final t = await e.add(
+        url: 'http://files.invalid/hello.txt',
+        directory: outDir.path,
+      );
       final done = await waitFor(e, t.id, (x) => x.isFinished);
       expect(done.status, DownloadStatus.completed);
       expect(utf8.decode(await readOut(done)), 'via-proxy');
@@ -370,24 +439,59 @@ void main() {
     test('an invalid manual proxy fails with a proxy error', () async {
       final e = makeEngine(
         config: EngineConfig(
-          proxy: const ProxyConfig(mode: ProxyMode.manual, host: 'bad host', port: 8080),
+          proxy: const ProxyConfig(
+            mode: ProxyMode.manual,
+            host: 'bad host',
+            port: 8080,
+          ),
         ),
       );
       await e.init();
       await expectLater(
         e.add(url: origin.url, directory: outDir.path),
-        throwsA(isA<DownloadFailure>()
-            .having((f) => f.code, 'code', DownloadErrorCode.proxy)),
+        throwsA(
+          isA<DownloadFailure>().having(
+            (f) => f.code,
+            'code',
+            DownloadErrorCode.proxy,
+          ),
+        ),
       );
     });
 
     test('proxy validation rules', () {
-      expect(const ProxyConfig(mode: ProxyMode.manual, host: 'p.example', port: 3128).isManualValid,
-          isTrue);
-      expect(const ProxyConfig(mode: ProxyMode.manual, host: '', port: 3128).isManualValid, isFalse);
-      expect(const ProxyConfig(mode: ProxyMode.manual, host: 'p', port: 70000).isManualValid,
-          isFalse);
-      expect(const ProxyConfig(mode: ProxyMode.manual, host: 'a@b', port: 1).isManualValid, isFalse);
+      expect(
+        const ProxyConfig(
+          mode: ProxyMode.manual,
+          host: 'p.example',
+          port: 3128,
+        ).isManualValid,
+        isTrue,
+      );
+      expect(
+        const ProxyConfig(
+          mode: ProxyMode.manual,
+          host: '',
+          port: 3128,
+        ).isManualValid,
+        isFalse,
+      );
+      expect(
+        const ProxyConfig(
+          mode: ProxyMode.manual,
+          host: 'p',
+          port: 70000,
+        ).isManualValid,
+        isFalse,
+      );
+      expect(
+        const ProxyConfig(
+          mode: ProxyMode.manual,
+          host: 'a@b',
+          port: 1,
+        ).isManualValid,
+        isFalse,
+      );
     });
   });
 
@@ -402,7 +506,11 @@ void main() {
       var s = e.snapshot.single;
       expect(s.status, DownloadStatus.queued);
       expect(s.receivedBytes, 0);
-      expect(origin.seen.length, 1, reason: 'only the probe may have been sent');
+      expect(
+        origin.seen.length,
+        1,
+        reason: 'only the probe may have been sent',
+      );
 
       e.setNetworkAllowed(true);
       expect(e.gate, EngineGate.open);
@@ -411,27 +519,38 @@ void main() {
       expect(sha(await readOut(done)), sha(data));
     });
 
-    test('losing the network mid-download queues it and it finishes intact', () async {
-      origin
-        ..chunkSize = 32 * 1024
-        ..delayPerChunkMs = 15;
-      final e = makeEngine();
-      await e.init();
-      final t = await e.add(url: origin.url, directory: outDir.path);
-      await waitFor(e, t.id, (x) => x.receivedBytes > 200 * 1024);
-      e.setNetworkAllowed(false);
-      var s = await waitFor(e, t.id, (x) => x.status == DownloadStatus.queued);
-      expect(s.speedBps, 0);
-      final before = origin.seen.length;
-      await Future<void>.delayed(const Duration(milliseconds: 300));
-      expect(origin.seen.length, before, reason: 'no new requests while gated');
+    test(
+      'losing the network mid-download queues it and it finishes intact',
+      () async {
+        origin
+          ..chunkSize = 32 * 1024
+          ..delayPerChunkMs = 15;
+        final e = makeEngine();
+        await e.init();
+        final t = await e.add(url: origin.url, directory: outDir.path);
+        await waitFor(e, t.id, (x) => x.receivedBytes > 200 * 1024);
+        e.setNetworkAllowed(false);
+        var s = await waitFor(
+          e,
+          t.id,
+          (x) => x.status == DownloadStatus.queued,
+        );
+        expect(s.speedBps, 0);
+        final before = origin.seen.length;
+        await Future<void>.delayed(const Duration(milliseconds: 300));
+        expect(
+          origin.seen.length,
+          before,
+          reason: 'no new requests while gated',
+        );
 
-      origin.delayPerChunkMs = 0;
-      e.setNetworkAllowed(true);
-      final done = await waitFor(e, t.id, (x) => x.isFinished);
-      expect(done.status, DownloadStatus.completed);
-      expect(sha(await readOut(done)), sha(data));
-    });
+        origin.delayPerChunkMs = 0;
+        e.setNetworkAllowed(true);
+        final done = await waitFor(e, t.id, (x) => x.isFinished);
+        expect(done.status, DownloadStatus.completed);
+        expect(sha(await readOut(done)), sha(data));
+      },
+    );
 
     test('suspend / unsuspend resumes automatically', () async {
       origin
@@ -451,47 +570,60 @@ void main() {
       expect(sha(await readOut(done)), sha(data));
     });
 
-    test('daily window: downloads only run inside it (window spans midnight)', () async {
-      var now = DateTime(2026, 1, 1, 12, 0);
-      final e = makeEngine(
-        clock: () => now,
-        config: EngineConfig(
-          minSegmentBytes: 256 * 1024,
-          allowedWindow: const DailyWindow(startMinute: 23 * 60, endMinute: 6 * 60),
-        ),
-      );
-      await e.init();
-      expect(e.gate, EngineGate.schedule);
-      final t = await e.add(url: origin.url, directory: outDir.path);
-      await Future<void>.delayed(const Duration(milliseconds: 250));
-      expect(e.snapshot.single.status, DownloadStatus.queued);
+    test(
+      'daily window: downloads only run inside it (window spans midnight)',
+      () async {
+        var now = DateTime(2026, 1, 1, 12, 0);
+        final e = makeEngine(
+          clock: () => now,
+          config: EngineConfig(
+            minSegmentBytes: 256 * 1024,
+            allowedWindow: const DailyWindow(
+              startMinute: 23 * 60,
+              endMinute: 6 * 60,
+            ),
+          ),
+        );
+        await e.init();
+        expect(e.gate, EngineGate.schedule);
+        final t = await e.add(url: origin.url, directory: outDir.path);
+        await Future<void>.delayed(const Duration(milliseconds: 250));
+        expect(e.snapshot.single.status, DownloadStatus.queued);
 
-      now = DateTime(2026, 1, 1, 23, 30);
-      final done = await waitFor(e, t.id, (x) => x.isFinished);
-      expect(done.status, DownloadStatus.completed);
-      expect(e.gate, EngineGate.open);
-    });
+        now = DateTime(2026, 1, 1, 23, 30);
+        final done = await waitFor(e, t.id, (x) => x.isFinished);
+        expect(done.status, DownloadStatus.completed);
+        expect(e.gate, EngineGate.open);
+      },
+    );
 
-    test('a scheduled download waits for its start time and then clears it', () async {
-      var now = DateTime(2026, 1, 1, 8, 0);
-      final e = makeEngine(clock: () => now);
-      await e.init();
-      final t = await e.add(
-        url: origin.url,
-        directory: outDir.path,
-        scheduledAt: DateTime(2026, 1, 1, 9, 0),
-      );
-      await Future<void>.delayed(const Duration(milliseconds: 250));
-      var s = e.snapshot.single;
-      expect(s.status, DownloadStatus.queued);
-      expect(s.scheduledAt, isNotNull);
-      expect(origin.seen.length, 1, reason: 'only the probe before the start time');
+    test(
+      'a scheduled download waits for its start time and then clears it',
+      () async {
+        var now = DateTime(2026, 1, 1, 8, 0);
+        final e = makeEngine(clock: () => now);
+        await e.init();
+        final t = await e.add(
+          url: origin.url,
+          directory: outDir.path,
+          scheduledAt: DateTime(2026, 1, 1, 9, 0),
+        );
+        await Future<void>.delayed(const Duration(milliseconds: 250));
+        var s = e.snapshot.single;
+        expect(s.status, DownloadStatus.queued);
+        expect(s.scheduledAt, isNotNull);
+        expect(
+          origin.seen.length,
+          1,
+          reason: 'only the probe before the start time',
+        );
 
-      now = DateTime(2026, 1, 1, 9, 0, 1);
-      final done = await waitFor(e, t.id, (x) => x.isFinished);
-      expect(done.status, DownloadStatus.completed);
-      expect(done.scheduledAt, isNull);
-    });
+        now = DateTime(2026, 1, 1, 9, 0, 1);
+        final done = await waitFor(e, t.id, (x) => x.isFinished);
+        expect(done.status, DownloadStatus.completed);
+        expect(done.scheduledAt, isNull);
+      },
+    );
 
     test('the schedule survives a restart', () async {
       final storeFile = File(p.join(root.path, 'downloads.json'));
@@ -511,19 +643,21 @@ void main() {
       final store = InMemoryDownloadStore()
         ..saved = [
           DownloadTask(
-              id: 'a',
-              url: 'http://x.invalid/a',
-              fileName: 'a',
-              directory: outDir.path,
-              status: DownloadStatus.failed,
-              errorCode: DownloadErrorCode.network),
+            id: 'a',
+            url: 'http://x.invalid/a',
+            fileName: 'a',
+            directory: outDir.path,
+            status: DownloadStatus.failed,
+            errorCode: DownloadErrorCode.network,
+          ),
           DownloadTask(
-              id: 'b',
-              url: 'http://x.invalid/b',
-              fileName: 'b',
-              directory: outDir.path,
-              status: DownloadStatus.failed,
-              errorCode: DownloadErrorCode.notFound),
+            id: 'b',
+            url: 'http://x.invalid/b',
+            fileName: 'b',
+            directory: outDir.path,
+            status: DownloadStatus.failed,
+            errorCode: DownloadErrorCode.notFound,
+          ),
         ];
       final e = makeEngine(store: store);
       await e.init();
@@ -534,23 +668,27 @@ void main() {
       expect(byId['b']!.status, DownloadStatus.failed);
     });
 
-    test('init(resumeInterrupted) re-queues downloads that were running', () async {
-      final store = InMemoryDownloadStore()
-        ..saved = [
-          DownloadTask(
+    test(
+      'init(resumeInterrupted) re-queues downloads that were running',
+      () async {
+        final store = InMemoryDownloadStore()
+          ..saved = [
+            DownloadTask(
               id: 'r',
               url: origin.url,
               fileName: 'file.bin',
               directory: outDir.path,
-              status: DownloadStatus.downloading),
-        ];
-      final e = makeEngine(store: store);
-      e.config.proxy = const ProxyConfig(mode: ProxyMode.none);
-      await e.init(resumeInterrupted: true);
-      final done = await waitFor(e, 'r', (x) => x.isFinished);
-      expect(done.status, DownloadStatus.completed);
-      expect(sha(await readOut(done)), sha(data));
-    });
+              status: DownloadStatus.downloading,
+            ),
+          ];
+        final e = makeEngine(store: store);
+        e.config.proxy = const ProxyConfig(mode: ProxyMode.none);
+        await e.init(resumeInterrupted: true);
+        final done = await waitFor(e, 'r', (x) => x.isFinished);
+        expect(done.status, DownloadStatus.completed);
+        expect(sha(await readOut(done)), sha(data));
+      },
+    );
   });
 
   group('DailyWindow', () {

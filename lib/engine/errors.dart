@@ -25,7 +25,11 @@ class DownloadFailure implements Exception {
       return DownloadFailure(DownloadErrorCode.notFound, detail: '$status');
     }
     final retry = status == 408 || status == 429 || status >= 500;
-    return DownloadFailure(DownloadErrorCode.http, detail: '$status', retryable: retry);
+    return DownloadFailure(
+      DownloadErrorCode.http,
+      detail: '$status',
+      retryable: retry,
+    );
   }
 
   factory DownloadFailure.from(Object e) {
@@ -37,11 +41,19 @@ class DownloadFailure implements Exception {
       return DownloadFailure(DownloadErrorCode.tls, detail: e.message);
     }
     if (e is SocketException) {
-      return DownloadFailure(DownloadErrorCode.network, detail: e.message, retryable: true);
+      return DownloadFailure(
+        DownloadErrorCode.network,
+        detail: e.message,
+        retryable: true,
+      );
     }
     if (e is HttpException) {
       // E.g. "Connection closed while receiving data".
-      return DownloadFailure(DownloadErrorCode.network, detail: e.message, retryable: true);
+      return DownloadFailure(
+        DownloadErrorCode.network,
+        detail: e.message,
+        retryable: true,
+      );
     }
     if (e is FileSystemException) {
       final c = e.osError?.errorCode;

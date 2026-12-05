@@ -28,12 +28,21 @@ import 'package:zapdl/update/update_service.dart';
 /// Mini version of ZapApp that avoids the global service locator.
 class _NoInstaller implements UpdateInstaller {
   @override
-  Future<InstallOutcome> install(String path, UpdatePlatform platform) async =>
-      InstallOutcome.revealed;
+  Future<InstallOutcome> install(
+    String path,
+    UpdatePlatform platform, {
+    bool verified = true,
+  }) async => InstallOutcome.revealed;
 }
 
 class _Harness {
-  _Harness(this.engine, this.settings, this.downloads, this.history, this.updates);
+  _Harness(
+    this.engine,
+    this.settings,
+    this.downloads,
+    this.history,
+    this.updates,
+  );
 
   final DownloadEngine engine;
   final SettingsCubit settings;
@@ -53,14 +62,16 @@ class _Harness {
       SettingsCubit(prefs, engine, p.join(tmp.path, 'dl')),
       DownloadsCubit(engine),
       UrlHistory(prefs),
-      UpdateCubit(UpdateService(
-        prefs: prefs,
-        currentVersion: const SemVer(0, 1, 0),
-        updatesDir: p.join(tmp.path, 'updates'),
-        platform: UpdatePlatform.linux,
-        arch: 'x64',
-        installer: _NoInstaller(),
-      )),
+      UpdateCubit(
+        UpdateService(
+          prefs: prefs,
+          currentVersion: const SemVer(0, 1, 0),
+          updatesDir: p.join(tmp.path, 'updates'),
+          platform: UpdatePlatform.linux,
+          arch: 'x64',
+          installer: _NoInstaller(),
+        ),
+      ),
     );
   }
 
@@ -118,7 +129,9 @@ void main() {
     addTearDown(tester.view.reset);
   }
 
-  testWidgets('dashboard shows the empty state with an add action', (tester) async {
+  testWidgets('dashboard shows the empty state with an add action', (
+    tester,
+  ) async {
     bigScreen(tester);
     await tester.pumpWidget(h.app(const DownloadsPage(wide: false)));
     await tester.pumpAndSettle();
@@ -133,27 +146,37 @@ void main() {
     expect(find.text('0 active'), findsOneWidget);
   });
 
-  testWidgets('download card shows name, percent and speed for an active download',
-      (tester) async {
-    bigScreen(tester);
-    final task = DownloadTask(
-      id: 't1',
-      url: 'https://example.com/movie.mp4',
-      fileName: 'movie.mp4',
-      directory: tmp.path,
-      totalBytes: 1000,
-      receivedBytes: 500,
-      status: DownloadStatus.downloading,
-      speedBps: 100,
-    );
-    await tester.pumpWidget(h.app(Center(child: SizedBox(width: 420, child: DownloadCard(task: task)))));
-    await tester.pumpAndSettle();
-    expect(find.text('movie.mp4'), findsOneWidget);
-    expect(find.text('50%'), findsOneWidget);
-    expect(find.text('Downloading'), findsOneWidget);
-  });
+  testWidgets(
+    'download card shows name, percent and speed for an active download',
+    (tester) async {
+      bigScreen(tester);
+      final task = DownloadTask(
+        id: 't1',
+        url: 'https://example.com/movie.mp4',
+        fileName: 'movie.mp4',
+        directory: tmp.path,
+        totalBytes: 1000,
+        receivedBytes: 500,
+        status: DownloadStatus.downloading,
+        speedBps: 100,
+      );
+      await tester.pumpWidget(
+        h.app(
+          Center(
+            child: SizedBox(width: 420, child: DownloadCard(task: task)),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('movie.mp4'), findsOneWidget);
+      expect(find.text('50%'), findsOneWidget);
+      expect(find.text('Downloading'), findsOneWidget);
+    },
+  );
 
-  testWidgets('failed download card shows a meaningful localized error', (tester) async {
+  testWidgets('failed download card shows a meaningful localized error', (
+    tester,
+  ) async {
     bigScreen(tester);
     final task = DownloadTask(
       id: 't2',
@@ -163,12 +186,23 @@ void main() {
       status: DownloadStatus.failed,
       errorCode: DownloadErrorCode.network,
     );
-    await tester.pumpWidget(h.app(Center(child: SizedBox(width: 420, child: DownloadCard(task: task)))));
+    await tester.pumpWidget(
+      h.app(
+        Center(
+          child: SizedBox(width: 420, child: DownloadCard(task: task)),
+        ),
+      ),
+    );
     await tester.pumpAndSettle();
-    expect(find.text('Network problem. Check your connection.'), findsOneWidget);
+    expect(
+      find.text('Network problem. Check your connection.'),
+      findsOneWidget,
+    );
   });
 
-  testWidgets('Persian locale uses a right-to-left layout and Persian text', (tester) async {
+  testWidgets('Persian locale uses a right-to-left layout and Persian text', (
+    tester,
+  ) async {
     bigScreen(tester);
     await tester.pumpWidget(
       h.app(const DownloadsPage(wide: false), locale: const Locale('fa')),
@@ -196,8 +230,11 @@ void main() {
       await tester.pumpAndSettle();
       final ctx = tester.element(find.byType(DownloadsPage));
       expect(Directionality.of(ctx), entry.value.$2, reason: entry.key);
-      expect(Theme.of(ctx).textTheme.bodyMedium?.fontFamily, entry.value.$1,
-          reason: entry.key);
+      expect(
+        Theme.of(ctx).textTheme.bodyMedium?.fontFamily,
+        entry.value.$1,
+        reason: entry.key,
+      );
     }
   });
 
@@ -209,7 +246,9 @@ void main() {
     expect(Directionality.of(ctx), TextDirection.ltr);
   });
 
-  testWidgets('settings: choosing Dark switches the theme and persists it', (tester) async {
+  testWidgets('settings: choosing Dark switches the theme and persists it', (
+    tester,
+  ) async {
     bigScreen(tester);
     await tester.pumpWidget(h.app(const SettingsPage()));
     await tester.pumpAndSettle();
@@ -222,7 +261,9 @@ void main() {
     expect(prefs.getString('themeMode'), 'dark');
   });
 
-  testWidgets('accent change keeps the appearance mode and updates colors', (tester) async {
+  testWidgets('accent change keeps the appearance mode and updates colors', (
+    tester,
+  ) async {
     bigScreen(tester);
     h.settings.setThemeMode(ThemeMode.light);
     await tester.pumpWidget(h.app(const SettingsPage()));
@@ -235,7 +276,9 @@ void main() {
     expect(ctx.zap.accent, AccentPalette.royalPurple.primary);
   });
 
-  testWidgets('settings: switching language re-renders strings and persists', (tester) async {
+  testWidgets('settings: switching language re-renders strings and persists', (
+    tester,
+  ) async {
     bigScreen(tester);
     await tester.pumpWidget(h.app(const SettingsPage()));
     await tester.pumpAndSettle();

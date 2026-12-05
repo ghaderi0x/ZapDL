@@ -21,17 +21,22 @@ String formatDuration(int seconds, String locale) {
   final h = seconds ~/ 3600;
   final m = (seconds % 3600) ~/ 60;
   final s = seconds % 60;
-  if (h > 0) return '${NumberFormat('#0', locale).format(h)}:${two.format(m)}:${two.format(s)}';
+  if (h > 0)
+    return '${NumberFormat('#0', locale).format(h)}:${two.format(m)}:${two.format(s)}';
   return '${NumberFormat('#0', locale).format(m)}:${two.format(s)}';
 }
 
-String formatDate(DateTime d, String locale) => DateFormat.yMd(locale).format(d);
+String formatDate(DateTime d, String locale) =>
+    DateFormat.yMd(locale).format(d);
 
-String formatDateTime(DateTime d, String locale) => DateFormat.yMd(locale).add_jm().format(d);
+String formatDateTime(DateTime d, String locale) =>
+    DateFormat.yMd(locale).add_jm().format(d);
 
-String formatInt(int v, String locale) => NumberFormat.decimalPattern(locale).format(v);
+String formatInt(int v, String locale) =>
+    NumberFormat.decimalPattern(locale).format(v);
 
-String formatDayShort(DateTime d, String locale) => DateFormat.E(locale).format(d);
+String formatDayShort(DateTime d, String locale) =>
+    DateFormat.E(locale).format(d);
 
 String formatPercent(double fraction, String locale) =>
     NumberFormat.percentPattern(locale).format(fraction);
