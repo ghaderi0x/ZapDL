@@ -22,13 +22,6 @@
   <a href="DEVELOPERS.md"><img alt="Under the hood" src="https://img.shields.io/badge/UNDER%20THE%20HOOD-171717?style=for-the-badge&logo=github&logoColor=white"></a>
 </p>
 
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/desktop-dark.png">
-    <img src="docs/screenshots/desktop-light.png" alt="ZapDL on the desktop" width="900">
-  </picture>
-</p>
-
 ---
 
 ## Why you will like it
