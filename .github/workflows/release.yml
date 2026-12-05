@@ -1,23 +1,12 @@
 name: Release
 
-# Publishes a GitHub Release when a version tag is pushed (git tag v1.2.3).
-# The app's built-in updater reads these releases, so asset names matter:
-# they must follow lib/update/asset_selector.dart.
-#
-# Android is NOT built here: the APKs are built and uploaded to the release by
-# hand (tool/build_android.sh, docs/RELEASE.md).
-# Try the pipeline first with a throwaway tag such as v1.0.0-test.1 (tags
-# containing "-" are published as pre-releases), or with the manual dry run.
-
 on:
   push:
     tags: ['v*']
-  # Manual dry run (Actions tab -> Release -> Run workflow): builds everything
-  # and keeps the files as workflow artifacts, but publishes no release.
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   check:
@@ -88,7 +77,7 @@ jobs:
           mkdir -p dist
           tar -C build/linux/x64/release/bundle -czf "dist/ZapDL-${{ needs.check.outputs.version }}-linux-x64.tar.gz" .
       - name: Build .deb installer
-        run: tool/build_deb.sh "${{ needs.check.outputs.version }}"
+        run: bash tool/build_deb.sh "${{ needs.check.outputs.version }}"
       - uses: actions/upload-artifact@v4
         with: { name: linux, path: dist/* }
 
@@ -103,7 +92,7 @@ jobs:
       - run: dart tool/setup.dart
       - run: flutter build macos --release
       # Unsigned and not notarized: macOS will warn on first open. Add Developer
-      # ID signing and notarization (docs/RELEASE.md) for a smooth install.
+      # ID signing and notarization for a smooth install.
       - run: |
           mkdir -p dist
           APP=$(ls -d build/macos/Build/Products/Release/*.app | head -n 1)
@@ -115,6 +104,8 @@ jobs:
     needs: [check, windows, linux, macos]
     if: startsWith(github.ref, 'refs/tags/')
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
