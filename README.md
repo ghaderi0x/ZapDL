@@ -76,15 +76,6 @@ No account, no analytics, no ads. Cookies and proxy passwords stay in your syste
 </tr>
 </table>
 
-<p align="center">
-  <img src="docs/screenshots/mobile-downloads.png" alt="Downloads on Android" width="23%">
-  &nbsp;
-  <img src="docs/screenshots/mobile-add.png" alt="Choosing a video quality" width="23%">
-  &nbsp;
-  <img src="docs/screenshots/themes.png" alt="Four themes with light and dark modes" width="23%">
-  &nbsp;
-  <img src="docs/screenshots/rtl-fa.png" alt="Right-to-left layout in Persian" width="23%">
-</p>
 
 ## Everything it does
 
